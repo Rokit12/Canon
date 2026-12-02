@@ -1,0 +1,19 @@
+diff --git a/app/routes/loyalty.py b/app/routes/loyalty.py
+new file mode 100644
+--- /dev/null
++++ b/app/routes/loyalty.py
+@@ -0,0 +1,18 @@
++import requests
++from fastapi import APIRouter
++
++router = APIRouter()
++
++@router.post("/customers/{customer_id}/points")
++async def add_points(customer_id: str, payload: dict, db=Depends(get_db)):
++    customer = await CustomerRepository(db).get(customer_id)
++    if customer is None:
++        raise ProblemError(404, "Customer not found", customer_id)
++    points: float = payload["amount"] * 0.05
++    requests.post(LOYALTY_PARTNER_URL, json={"customer": customer_id, "points": points})
++    print("points added", customer_id)
++    return {"ok": True}

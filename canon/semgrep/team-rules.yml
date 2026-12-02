@@ -1,0 +1,55 @@
+# The team's standards and decisions as Semgrep rules (AST-aware: comments and docstrings never match).
+# Run by `canon review` when semgrep is installed; rule ids match canon.rules.RULES.
+rules:
+  - id: ADR-001
+    message: "ADR-001: Money is Decimal, never float"
+    severity: ERROR
+    languages: [python]
+    pattern-either:
+      - pattern: "float($X)"
+      - patterns:
+          - pattern: "$NAME: float"
+      - pattern: |
+          def $F(...) -> float:
+              ...
+      - pattern: |
+          def $F(..., $P: float, ...):
+              ...
+  - id: STYLE-LOG
+    message: "STYLE-LOG: structlog, never print()"
+    severity: ERROR
+    languages: [python]
+    pattern: print(...)
+  - id: D-001
+    message: "D-001: outbound HTTP uses httpx.AsyncClient(timeout=10), never requests"
+    severity: ERROR
+    languages: [python]
+    pattern-either:
+      - pattern: import requests
+      - pattern: from requests import $X
+      - pattern: requests.$M(...)
+  - id: ADR-002
+    message: "ADR-002: errors are RFC 7807 problem+json via HTTPException, never {'error': ...}"
+    severity: ERROR
+    languages: [python]
+    pattern: 'return {"error": $V, ...}'
+  - id: ADR-003
+    message: "ADR-003: data access goes through the repository layer, never raw SQL in routes"
+    severity: ERROR
+    languages: [python]
+    pattern-either:
+      - pattern-regex: '["''](SELECT|INSERT|UPDATE|DELETE)\s'
+  - id: ADR-004
+    message: "ADR-004: ids come from app.ids.new_id() (UUIDv7), never uuid4()"
+    severity: ERROR
+    languages: [python]
+    pattern-either:
+      - pattern: uuid.uuid4()
+      - pattern: uuid4()
+  - id: STYLE-PAGE
+    message: "STYLE-PAGE: cursor pagination, never offset"
+    severity: ERROR
+    languages: [python]
+    pattern: |
+      def $F(..., offset: int = $D, ...):
+          ...

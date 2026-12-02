@@ -1,0 +1,55 @@
+{
+ "app": "canon",
+ "scenes": [
+  {
+   "do": "card",
+   "title": "Canon",
+   "lines": [
+    "Theme 1 · Coding agents and ADLC",
+    "Teach the standard once. Every coding agent follows it."
+   ],
+   "say": "Canon. Every coding agent on a team, Claude Code, Cursor, OpenCode, starts each session knowing nothing about the team's decisions. Canon puts those decisions in one Meko datapack that every agent reads before it writes code. This recording runs on the local Meko stand-in, so it is fast and repeatable. The closing card shows the numbers from the live run on hosted Meko with Claude."
+  },
+  {
+   "do": "step",
+   "step": "codify",
+   "say": "Step one. Canon turns the team's architecture decision records and style guide into rules and memories in a Meko datapack. Money must be integer cents, logging must be structured, pagination must use cursors."
+  },
+  {
+   "do": "step",
+   "step": "session_claude",
+   "say": "Session one, Claude Code works three order tickets. It reads the datapack first. On one ticket a human makes a new decision, D 0 0 1, and Canon saves it to Meko as a team memory."
+  },
+  {
+   "do": "step",
+   "step": "session_cursor",
+   "say": "Session two is a different agent, Cursor, in a fresh session. It has never seen session one, but it pulls the same datapack, including the decision the human just made."
+  },
+  {
+   "do": "step",
+   "step": "baseline",
+   "say": "For comparison, the same tickets run without Meko. Each tool only has its own rules file, and the violations come back."
+  },
+  {
+   "do": "step",
+   "step": "review_pr",
+   "say": "Finally, canon review checks a pull request against team memory, with Semgrep rules generated from the same decisions. It runs as a pre-commit hook or in CI."
+  },
+  {
+   "do": "item",
+   "match": "106",
+   "say": "Here is ticket 106 from the Cursor session. You can see which rules and memories it retrieved, and that it followed a decision made by a human in a different tool."
+  },
+  {
+   "do": "card",
+   "title": "Live run · hosted Meko + Claude Sonnet 5.5",
+   "lines": [
+    "Rule violations: 4 → 1",
+    "Rules followed by both agents: 71% → 100%",
+    "Real Claude Code saved decision D-002 to Meko",
+    "Real OpenCode, on another branch, retrieved it and applied it"
+   ],
+   "say": "On the live run, violations dropped from four to one, and both agents followed the team's rules every time. A real Claude Code session saved a decision, and a real OpenCode session on another branch found it and applied it. That is Canon."
+  }
+ ]
+}

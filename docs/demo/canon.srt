@@ -1,0 +1,127 @@
+1
+00:00:01,153 --> 00:00:01,506
+Canon.
+
+2
+00:00:01,506 --> 00:00:05,042
+Every coding agent on a team, Claude Code, Cursor, OpenCode,
+
+3
+00:00:05,042 --> 00:00:08,225
+starts each session knowing nothing about the team's decisions.
+
+4
+00:00:08,225 --> 00:00:11,054
+Canon puts those decisions in one Meko datapack
+
+5
+00:00:11,054 --> 00:00:13,882
+that every agent reads before it writes code.
+
+6
+00:00:13,882 --> 00:00:18,833
+This recording runs on the local Meko stand-in, so it is fast and repeatable.
+
+7
+00:00:18,833 --> 00:00:21,662
+The closing card shows the numbers from the
+
+8
+00:00:21,662 --> 00:00:24,137
+live run on hosted Meko with Claude.
+
+9
+00:00:24,841 --> 00:00:25,616
+Step one.
+
+10
+00:00:25,616 --> 00:00:29,104
+Canon turns the team's architecture decision records and style
+
+11
+00:00:29,104 --> 00:00:32,591
+guide into rules and memories in a Meko datapack.
+
+12
+00:00:32,591 --> 00:00:37,629
+Money must be integer cents, logging must be structured, pagination must use cursors.
+
+13
+00:00:38,331 --> 00:00:41,013
+Session one, Claude Code works three order tickets.
+
+14
+00:00:41,013 --> 00:00:42,689
+It reads the datapack first.
+
+15
+00:00:42,689 --> 00:00:46,712
+On one ticket a human makes a new decision, D 0 0
+
+16
+00:00:46,712 --> 00:00:50,399
+1, and Canon saves it to Meko as a team memory.
+
+17
+00:00:51,100 --> 00:00:54,565
+Session two is a different agent, Cursor, in a fresh session.
+
+18
+00:00:54,565 --> 00:00:57,715
+It has never seen session one, but it pulls the
+
+19
+00:00:57,715 --> 00:01:00,550
+same datapack, including the decision the human just made.
+
+20
+00:01:01,252 --> 00:01:04,042
+For comparison, the same tickets run without Meko.
+
+21
+00:01:04,042 --> 00:01:08,574
+Each tool only has its own rules file, and the violations come back.
+
+22
+00:01:09,276 --> 00:01:12,250
+Finally, canon review checks a pull request against team
+
+23
+00:01:12,250 --> 00:01:15,224
+memory, with Semgrep rules generated from the same decisions.
+
+24
+00:01:15,224 --> 00:01:18,198
+It runs as a pre-commit hook or in CI.
+
+25
+00:01:18,900 --> 00:01:21,277
+Here is ticket 106 from the Cursor session.
+
+26
+00:01:21,277 --> 00:01:24,842
+You can see which rules and memories it retrieved, and that it
+
+27
+00:01:24,842 --> 00:01:28,110
+followed a decision made by a human in a different tool.
+
+28
+00:01:28,811 --> 00:01:31,941
+On the live run, violations dropped from four to one,
+
+29
+00:01:31,941 --> 00:01:34,758
+and both agents followed the team's rules every time.
+
+30
+00:01:34,758 --> 00:01:38,202
+A real Claude Code session saved a decision, and a real
+
+31
+00:01:38,202 --> 00:01:41,332
+OpenCode session on another branch found it and applied it.
+
+32
+00:01:41,332 --> 00:01:42,271
+That is Canon.

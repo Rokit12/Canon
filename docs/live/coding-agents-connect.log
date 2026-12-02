@@ -1,0 +1,63 @@
+# canon connect + verify with real coding-agent CLIs, 2026-11-25T11:36:59Z
+# tools: claude 2.1.332 (Claude Code) · codex codex-cli 0.172.0 · opencode 1.18.35
+$ python -m apps.canon.cli connect --client claude-code,codex,cursor,opencode --repo orders-service
+✓ Claude Code prerequisites detected.
+✓ [1/3] MCP server registered.
+✓ [2/3] Hook environment configured.
+✓ Connectivity: MCP server reachable at https://mcp.mekodata.ai/mcp
+✓ Tools: All 4 core tools present (57 total).
+✓ Canary: Canary OK — datapack_search found a datapack.
+✗ [3/3] Some validation checks failed.
+✓ Meko MCP Server setup complete.
+✓ OpenAI Codex (CLI + App) prerequisites detected.
+✓ [1/3] MCP server registered.
+✓ [2/3] Hook environment configured.
+✓ Config: Server "meko" registered (codex mcp get succeeded).
+✓ Connectivity: MCP server reachable at https://mcp.mekodata.ai/mcp
+✓ Tools: All 4 core tools present (57 total).
+✓ Canary: Canary OK — datapack_search found a datapack.
+✓ [3/3] All validation checks passed.
+✓ Meko MCP Server setup complete.
+✓ Cursor prerequisites detected.
+✓ [1/3] MCP server registered.
+✓ [2/3] Hook environment configured.
+✓ Config: Server "meko" is registered in orders-service/.cursor/mcp.json.
+✓ Connectivity: MCP server reachable at https://mcp.mekodata.ai/mcp
+✓ Tools: All 4 core tools present (57 total).
+✓ Canary: Canary OK — datapack_search found a datapack.
+✓ [3/3] All validation checks passed.
+✓ Meko MCP Server setup complete.
+✓ OpenCode prerequisites detected.
+✓ [1/3] MCP server registered.
+✓ [2/3] Hook environment configured.
+✓ Config: OpenCode resolved the Meko MCP overlay for "meko".
+✓ Connectivity: MCP server reachable at https://mcp.mekodata.ai/mcp
+✓ Tools: All 4 core tools present (57 total).
+✓ Canary: Canary OK — datapack_search found a datapack.
+✓ [3/3] All validation checks passed.
+✓ Meko MCP Server setup complete.
+wrote orders-service/CLAUDE.md
+wrote orders-service/AGENTS.md
+wrote orders-service/.cursor/rules/meko-team-context.mdc
+wrote orders-service/AGENTS.md
+Set MEKO_API_KEY in your environment, then restart the clients.
+$ python -m apps.canon.cli verify --repo orders-service
+claude-code  connected
+codex        connected
+cursor       no CLI to query (validated by Meko's installer)
+opencode     connected
+
+$ python -m apps.canon.cli install-hook --repo orders-service
+installed orders-service/.git/hooks/pre-commit
+$ git commit -m "add loyalty points"   # app/routes/loyalty.py uses float money, print(), requests
+ADR-001    Money is Decimal, never float
+           points: float = payload["amount"] * 0.05
+STYLE-LOG  structlog, never print()
+           print("points added", customer_id)
+D-001      Outbound HTTP: httpx with timeout=10; requests is banned
+           import requests
+D-001      Outbound HTTP: httpx with timeout=10; requests is banned
+           requests.post(LOYALTY_PARTNER_URL, json={"customer": customer_id, "points": points})
+4 finding(s)
+canon: commit blocked by team standards (fix the findings above, or commit with --no-verify)
+exit 1

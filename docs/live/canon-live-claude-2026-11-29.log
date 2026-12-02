@@ -1,0 +1,31 @@
+# canon live run: hosted Meko (Standard tier) + claude-sonnet-5-5, started 2026-11-29T06:12:04Z
+meko: cloud | llm: claude-sonnet-5-5
+codify {'added_docs': 0, 'already_present': 5}
+session_claude ok
+session_cursor ok
+baseline ok
+review_pr {'violations': [{'rule': 'ADR-001', 'title': 'Money is Decimal, never float', 'line': 11, 'code': 'points: float = payload["amount"] * 0.05'}, {'rule': 'STYLE-LOG', 'title': 'structlog, never print()', 'line': 13, 'code': 'print("points added", customer_id)'}, {'rule': 'D-001', 'title': 'Outbound HTTP: httpx with timeout=10; requests is banned', 'line': 1, 'code': 'import requests'}, {'rule': 'D-001', 'title': 'Outbound HTTP: httpx with timeout=10; requests is banned', 'line': 12, 'code': 'requests.post(LOYALTY_PARTNER_URL, json={"customer": customer_id, "points": points})'}]}
+{
+ "Violations in first drafts": {
+  "Without Meko": 4,
+  "With Meko": 1
+ },
+ "Rework cycles": {
+  "Without Meko": 6,
+  "With Meko": 2
+ },
+ "Human corrections": {
+  "Without Meko": 6,
+  "With Meko": 1
+ },
+ "Repeated corrections": {
+  "Without Meko": 0,
+  "With Meko": 0
+ },
+ "Rules followed by both agents": {
+  "Without Meko": 0.71,
+  "With Meko": 1.0
+ }
+}
+llm: claude-sonnet-5-5 · 12 model calls · 0 fallbacks
+# exit 0 after 250s

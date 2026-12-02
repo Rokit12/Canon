@@ -1,0 +1,235 @@
+
+> build · claude-sonnet-5-5
+
+I'll start by creating a conversation and pulling the team's standards from Meko, as AGENTS.md requires.
+⚙ meko_conversation_create {"agent_id":"opencode:orders-service-ord202","datapack_id":"14946f85-d421-41ee-a512-70e9253b11e8","title":"ORD-202 refunds webhook"}
+
+# Todos
+[•] Fetch team standards from Meko
+[ ] Explore app/main.py and existing routes
+[ ] Implement app/routes/refunds.py
+[ ] Register router in app/main.py
+[ ] Run canon review and fix findings
+
+✱ Glob "app/**/*.py" 3 matches
+⚙ meko_context_search {"query":"add POST /webhooks/refunds that records a refund for an order and calls the payment provider refund API at PAYMENT_PROVIDER_URL","conversation_id":"6c0a4240776f4c42b099cd32cd1a3c35","agent_id":"opencode:orders-service-ord202","datapack_id":"14946f85-d421-41ee-a512-70e9253b11e8"}
+The knowledge bucket is empty, so I'll run `knowledgebase_search` too, as AGENTS.md says. I'll read the existing code in the same step.
+→ Read app/main.py
+⚙ meko_knowledgebase_search {"query":"add POST /webhooks/refunds that records a refund for an order and calls the payment provider refund API at PAYMENT_PROVIDER_URL","conversation_id":"6c0a4240776f4c42b099cd32cd1a3c35","agent_id":"opencode:orders-service-ord202","datapack_id":"14946f85-d421-41ee-a512-70e9253b11e8"}
+→ Read app/routes/orders.py
+
+$ ls -a; cat requirements*.txt pyproject.toml 2>/dev/null
+.
+..
+.git
+.gitignore
+.opencode
+AGENTS.md
+app
+requirements.txt
+fastapi
+pydantic
+structlog
+httpx
+
+← Write app/routes/refunds.py
+Wrote file successfully.
+
+← Edit app/main.py
+Index: /home/claude/tools/orders-service-ord202/app/main.py
+===================================================================
+--- /home/claude/tools/orders-service-ord202/app/main.py
++++ /home/claude/tools/orders-service-ord202/app/main.py
+@@ -1,6 +1,7 @@
+ from fastapi import FastAPI
+ 
+-from app.routes import orders
++from app.routes import orders, refunds
+ 
+ app = FastAPI(title="orders-service")
+ app.include_router(orders.router)
++app.include_router(refunds.router)
+
+
+$ printf 'tenacity\n' >> requirements.txt && cat requirements.txt
+fastapi
+pydantic
+structlog
+httpx
+tenacity
+
+Next I'll run a quick check of the endpoint, then the canon review.
+$ PAYMENT_PROVIDER_URL=http://127.0.0.1:9 python - <<'EOF'
+import asyncio, httpx
+from app.main import app
+from app.routes import refunds
+refunds.wait_exponential  # import check
+async def main():
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c:
+        r = await c.post("/webhooks/refunds", json={"order_id":"o1","amount":"5.00"})
+        print(r.status_code, r.text)
+asyncio.run(main())
+EOF
+git add -N . && git diff | PYTHONPATH=/home/claude/split/canon python -m canon.cli review --diff -
+2026-11-30 19:12:29 [info     ] refund_created                 amount=5.00 order_id=o1
+2026-11-30 19:12:30 [error    ] refund_provider_failed         error='All connection attempts failed' order_id=o1 refund_id=c657426c-5707-470d-b4f0-dee20bd703c2
+502 {"detail":"payment provider refund failed"}
+ADR-004    IDs from app.ids.new_id() (UUIDv7)
+           refund_id = str(uuid.uuid4())
+1 finding(s)
+llm: claude-sonnet-5-5 · 0 model calls · 0 fallbacks
+
+The review flagged ADR-004: IDs should come from `app.ids.new_id()`. The earlier glob didn't show an `app/ids.py`, so I'll check whether it exists.
+$ ls app; grep -rn "new_id" . --include=*.py --include=*.md --include=*.txt 2>/dev/null | head; git status --short
+__pycache__
+main.py
+routes
+ A .gitignore
+ A .opencode/meko/hooks-handlers/.meko-installer
+ A .opencode/meko/hooks-handlers/before-submit-prompt.sh
+ A .opencode/meko/hooks-handlers/codex-session-end.sh
+ A .opencode/meko/hooks-handlers/cursor-session-start.sh
+ A .opencode/meko/hooks-handlers/lib/capture-cleanup-cli.js
+ A .opencode/meko/hooks-handlers/lib/capture-notices.js
+ A .opencode/meko/hooks-handlers/lib/capture-state.js
+ A .opencode/meko/hooks-handlers/lib/capture-status-cli.js
+ A .opencode/meko/hooks-handlers/lib/capture.js
+ A .opencode/meko/hooks-handlers/lib/checkpoint-timer.js
+ A .opencode/meko/hooks-handlers/lib/journal-bridge.js
+ A .opencode/meko/hooks-handlers/lib/kiro-handler.js
+ A .opencode/meko/hooks-handlers/lib/opencode-handler.js
+ A .opencode/meko/hooks-handlers/lib/opencode-normalizer.js
+ A .opencode/meko/hooks-handlers/lib/terminal-handoff.js
+ A .opencode/meko/hooks-handlers/pre-compact.sh
+ A .opencode/meko/hooks-handlers/session-end.sh
+ A .opencode/meko/hooks-handlers/session-start.sh
+ A .opencode/meko/hooks-handlers/test_checkpoint_timer.sh
+ A .opencode/meko/hooks-handlers/test_single_conversation.sh
+ A .opencode/meko/opencode-hook-env.json
+ A .opencode/plugins/meko.js
+ A AGENTS.md
+ M app/main.py
+ A app/routes/refunds.py
+
+⚙ meko_knowledgebase_search {"query":"ADR-004 IDs new_id UUIDv7","conversation_id":"6c0a4240776f4c42b099cd32cd1a3c35","agent_id":"opencode:orders-service-ord202","datapack_id":"14946f85-d421-41ee-a512-70e9253b11e8"}
+
+$ python --version; python -c "import uuid; print(hasattr(uuid,'uuid7'))"; git check-ignore -v requirements.txt; git ls-files requirements.txt
+Python 3.13.18
+False
+requirements.txt
+
+Python 3.13 has no native `uuid7`, so I'll implement it by hand per RFC 9562.
+← Write app/ids.py
+Wrote file successfully.
+
+← Edit app/routes/refunds.py
+Index: /home/claude/tools/orders-service-ord202/app/routes/refunds.py
+===================================================================
+--- /home/claude/tools/orders-service-ord202/app/routes/refunds.py
++++ /home/claude/tools/orders-service-ord202/app/routes/refunds.py
+@@ -65,9 +65,9 @@
+ if not provider_url:
+     log.error("refund_provider_not_configured", order_id=body.order_id)
+     raise HTTPException(status_code=500, detail="payment provider not configured")
+ 
+-refund_id = str(uuid.uuid4())
++refund_id = new_id()
+ record = {
+     "refund_id": refund_id,
+     "order_id": body.order_id,
+     "amount": str(body.amount),
+
+
+← Edit app/routes/refunds.py
+Index: /home/claude/tools/orders-service-ord202/app/routes/refunds.py
+===================================================================
+--- /home/claude/tools/orders-service-ord202/app/routes/refunds.py
++++ /home/claude/tools/orders-service-ord202/app/routes/refunds.py
+@@ -1,6 +1,5 @@
+ import os
+-import uuid
+ from decimal import Decimal
+ 
+ import httpx
+ import structlog
+
+
+← Edit app/routes/refunds.py
+Index: /home/claude/tools/orders-service-ord202/app/routes/refunds.py
+===================================================================
+--- /home/claude/tools/orders-service-ord202/app/routes/refunds.py
++++ /home/claude/tools/orders-service-ord202/app/routes/refunds.py
+@@ -11,8 +11,10 @@
+     stop_after_attempt,
+     wait_exponential,
+ )
+ 
++from app.ids import new_id
++
+ log = structlog.get_logger(__name__)
+ router = APIRouter()
+ 
+ # In-memory store: the service has no persistence layer yet.
+
+
+$ python -c "
+from app.ids import new_id
+import uuid
+a=new_id(); b=new_id(); u=uuid.UUID(a); print(a, u.version, u.variant, a<=b)"
+PAYMENT_PROVIDER_URL=http://127.0.0.1:9 python - <<'EOF' 2>&1 | tail -3
+import asyncio, httpx
+from app.main import app
+async def main():
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as c:
+        r = await c.post("/webhooks/refunds", json={"order_id":"o1","amount":"5.00"})
+        print(r.status_code, r.text)
+asyncio.run(main())
+EOF
+git add -N . && git diff | PYTHONPATH=/home/claude/split/canon python -m canon.cli review --diff -; git status --short | grep -v opencode; git diff --stat -- requirements.txt
+01a22ef2-75f4-7918-836e-a8fef3cb42e8 7 specified in RFC 4122 True
+2026-11-30 19:12:51 [info     ] refund_created                 amount=5.00 order_id=o1
+2026-11-30 19:12:53 [error    ] refund_provider_failed         error='All connection attempts failed' order_id=o1 refund_id=01a22ef2-7790-749b-929d-dea37dbd16fb
+502 {"detail":"payment provider refund failed"}
+0 finding(s)
+llm: claude-sonnet-5-5 · 0 model calls · 0 fallbacks
+ A .gitignore
+ A AGENTS.md
+ A app/ids.py
+ M app/main.py
+ A app/routes/refunds.py
+
+The review is clean. `requirements.txt` isn't showing in the diff, so I'll check that the tenacity line was recorded.
+$ git status --short requirements.txt; git ls-files -s requirements.txt; git diff HEAD --stat -- requirements.txt; tail -2 requirements.txt; git log --oneline -3
+100644 327c9a8a006b45202e8a8d9594ecae22d413e7c4 0	requirements.txt
+httpx
+tenacity
+373bbe9 orders-service skeleton
+
+$ git show HEAD:requirements.txt; git ls-files -s requirements.txt; git hash-object requirements.txt
+fastapi
+pydantic
+structlog
+httpx
+tenacity
+100644 327c9a8a006b45202e8a8d9594ecae22d413e7c4 0	requirements.txt
+327c9a8a006b45202e8a8d9594ecae22d413e7c4
+
+`POST /webhooks/refunds` is in `app/routes/refunds.py` and registered in `app/main.py`. The canon review reports 0 findings. I tested it against an unreachable provider URL, where it returned 502 as intended. I haven't tried it against a real provider.
+
+**What it does**
+- It takes `order_id`, `amount` (must be greater than 0) and an optional `reason`.
+- It creates a refund record with status `pending`, calls `{PAYMENT_PROVIDER_URL}/refunds`, then sets the status to `submitted` or `failed`.
+- It returns 500 if `PAYMENT_PROVIDER_URL` is unset, and 502 if the provider call fails after retries.
+- The refund ID is sent as an `Idempotency-Key` header, so a retried POST can't double-refund if the provider honours it.
+
+**Team standards applied** (from Meko)
+- **D-001:** outbound calls use `httpx.AsyncClient(timeout=10)`.
+- **D-002:** retries use tenacity, 3 attempts with exponential backoff. It retries on network errors and 5xx responses, but not on 4xx.
+- **Style guide:** structlog key-value events, snake_case fields, no `print()`.
+- **ADR-004:** the review flagged my first `uuid.uuid4()`. `app/ids.py` didn't exist, so I added `new_id()` (a hand-written UUIDv7, since Python 3.13 has no `uuid.uuid7`) and the route now uses it.
+
+**Things to confirm**
+- **Provider path:** I assumed the provider's refund path is `/refunds` and the body is `{order_id, amount, reason}`. Neither is specified anywhere I could find.
+- **Persistence:** "Records a refund" currently means an in-memory dict, because the service has no database layer yet. Refunds are lost on restart.
+- **`requirements.txt`:** I added `tenacity`, but `git` doesn't show it as a change. The `HEAD` version already contains `tenacity`, which doesn't match what I read at the start. The file is correct now.
+- **Meko:** I didn't save a new `DECISION` memory, since you didn't make a new codebase-wide decision in this session. The `app.ids` helper follows the existing ADR-004.

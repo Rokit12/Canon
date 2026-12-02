@@ -1,0 +1,28 @@
+# Session 1: Claude Code (claude -p, claude-sonnet-5-5), ticket ORD-201, Nov 30, 2026
+
+SAYS I'll start by loading the Meko tools and looking at the codebase.
+TOOL ToolSearch {"query": "select:mcp__meko__context_search,mcp__meko__knowledgebase_search,mcp__meko__memory_add"}
+TOOL Bash {"command": "git status --short && ls -R app | head -50 && cat app/main.py && cat requirements*.txt pyproject.toml 2>/dev/null"}
+TOOL ToolSearch {"query": "select:mcp__meko__conversation_create"}
+TOOL Bash {"command": "cat app/routes/orders.py"}
+TOOL mcp__meko__conversation_create {"agent_id": "claude_code:orders-service", "datapack_id": "14946f85-d421-41ee-a512-70e9253b11e8", "title": "ORD-201 loyalty points endpoint"}
+TOOL mcp__meko__context_search {"query": "add POST /customers/{customer_id}/loyalty/points awarding 5% of order amount and notifying loyalty partner API via HTTP", "conversation_id": "cd282cfee4224016ab6e24c46c9c1ca2", "agent_id": "claude_code:orders-service", "datapack_id": "14946f85-d421-41ee-a512-70e9253b11e8"}
+TOOL mcp__meko__knowledgebase_search {"query": "add POST /customers/{customer_id}/loyalty/points awarding 5% of order amount and notifying loyalty partner API via HTTP", "conversation_id": "cd282cfee4224016ab6e24c46c9c1ca2", "agent_id": "claude_code:orders-service", "datapack_id": "14946f85-d421-41ee-a512-70e9253b11e8"}
+TOOL mcp__meko__memory_add {"text": "DECISION [D-002] Every outbound HTTP call retries with tenacity: 3 attempts, exponential backoff. Applies alongside D-001 (httpx.AsyncClient, timeout=10). Decided by the tech lead for the whole team during ticket ORD-201 (loyalty points endpoint).", "conversation_id": "cd282cfee4224016ab6e24c46c9c1ca2", "agent_id": "claude_code:orders-service", "datapack_id": "14946f85-d421-41ee-a512-70e
+TOOL Write {"file_path": "/home/claude/tools/orders-service/app/routes/loyalty.py", "content": "import os\nfrom decimal import ROUND_HALF_UP, Decimal\n\nimport httpx\nimport structlog\nfrom fastapi import APIRouter, HTTPException\nfrom pydantic import BaseModel, Field\nfrom tenacity import (\n    retry,\n    retry_if_exception_type,\n    stop_after_attempt,\n    wait_exponential,\n)\n\nlog = structlog.get_lo
+TOOL Edit {"replace_all": false, "file_path": "/home/claude/tools/orders-service/app/main.py", "old_string": "from app.routes import orders\n\napp = FastAPI(title=\"orders-service\")\napp.include_router(orders.router)", "new_string": "from app.routes import loyalty, orders\n\napp = FastAPI(title=\"orders-service\")\napp.include_router(orders.router)\napp.include_router(loyalty.router)"}
+TOOL SendUserMessage {"message": "Endpoint and router are in place, and D-002 is saved to Meko. Now I'm running the canon review on the diff, plus a quick import check."}
+TOOL Bash {"command": "python -c \"import app.main\" 2>&1 | tail -3; git add -N . && git diff | PYTHONPATH=/home/claude/split/canon python -m canon.cli review --diff - 2>&1 | tail -40"}
+SAYS ORD-201 is implemented, but I couldn't run it. `python -c "import app.main"` fails with `ModuleNotFoundError: structlog`, because the dependencies aren't installed in this environment. The canon review of the diff came back with 0 findings.
+
+- **Endpoint:** `POST /customers/{customer_id}/loyalty/points` is in `app/routes/loyalty.py`, and the router is registered in `app/main.py`. It takes `{"amount": ...}` and rejects amounts of 0 or less. It awards 5% of the amount, rounded to 2 decimal places. It then POSTs `{customer_id, amount, points}` to `LOYALTY_PARTNER_URL` and returns `{customer_id, a
+RESULT success cost_usd=0.10329150000000002
+ORD-201 is implemented, but I couldn't run it. `python -c "import app.main"` fails with `ModuleNotFoundError: structlog`, because the dependencies aren't installed in this environment. The canon review of the diff came back with 0 findings.
+
+- **Endpoint:** `POST /customers/{customer_id}/loyalty/points` is in `app/routes/loyalty.py`, and the router is registered in `app/main.py`. It takes `{"amount": ...}` and rejects amounts of 0 or less. It awards 5% of the amount, rounded to 2 decimal places. It then POSTs `{customer_id, amount, points}` to `LOYALTY_PARTNER_URL` and returns `{customer_id, amount, points}`.
+- **Failure handling:** If `LOYALTY_PARTNER_URL` is unset, it returns 500. If the partner call still fails after retries, it returns 502. I chose those status codes, so say if you want different ones.
+- **D-002 saved:** I saved your decision to Meko as `DECISION [D-002]` with `{"kind": "decision"}`. Other agents on the repo will pick it up.
+- **D-002 applied:** The partner call retries with tenacity, 3 attempts and exponential backoff (0.5s multiplier, capped at 5s). It retries on any `httpx.HTTPError`, which includes 4xx and 5xx responses, since it calls `raise_for_status()`. The call also follows the existing D-001, using `httpx.AsyncClient` with `timeout=10`.
+- **Style guide:** I followed it by using structlog `get_logger(__name__)` with key-value events and snake_case JSON fields.
+
+Nothing is committed.

@@ -1,0 +1,17 @@
+# GitHub Actions: review every pull request against the team's standards and decisions in Meko.
+# Copy to .github/workflows/canon-review.yml and add MEKO_API_KEY as a repository secret.
+name: canon review
+on: [pull_request]
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Get Canon
+        run: git clone --depth 1 https://github.com/<you>/canon /tmp/canon && pip install -r /tmp/canon/requirements.txt
+      - name: Review the diff
+        env: {MEKO_API_KEY: "${{ secrets.MEKO_API_KEY }}"}
+        run: git diff origin/${{ github.base_ref }}...HEAD | (cd /tmp/canon && python -m canon.cli review --diff - --title "PR #${{ github.event.number }}")
