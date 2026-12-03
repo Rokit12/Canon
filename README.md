@@ -2,6 +2,8 @@
 
 **Theme 1 · Coding agents and ADLC.** Team standards and architecture decisions live in one Meko datapack (`canon-orders-service`). Claude Code, Codex, Cursor and OpenCode connect to it through Meko's official installer; a decision made in one tool's session is followed by the next tool automatically; a review agent checks every change against the team's memory.
 
+**Key tools:** **Semgrep** (team rules generated from the decisions in Meko) · **Claude Code** and **OpenCode** (real coding-agent sessions sharing one memory).
+
 ## Contents
 
 1. [Overview](#overview)
