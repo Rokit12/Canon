@@ -2,6 +2,26 @@
 
 **Theme 1 · Coding agents and ADLC.** Team standards and architecture decisions live in one Meko datapack (`canon-orders-service`). Claude Code, Codex, Cursor and OpenCode connect to it through Meko's official installer; a decision made in one tool's session is followed by the next tool automatically; a review agent checks every change against the team's memory.
 
+## Contents
+
+1. [Overview](#overview)
+2. [Results](#results-same-6-tickets-full-team-rule-set)
+3. [Live with Claude on hosted Meko](#live-with-claude-on-hosted-meko)
+4. [Verified with the real tools](#verified-with-the-real-tools-2026-11-25-log)
+5. [Two real coding agents, one Meko memory](#two-real-coding-agents-one-meko-memory-nov-30-2026)
+6. [Demo video](#demo-video)
+7. [Run](#run)
+8. [Setup](#setup)
+9. [Run it with your own Claude Code and Cursor](#run-it-with-your-own-claude-code-and-cursor)
+10. [Review with Semgrep](#review-with-semgrep)
+11. [How it's built](#how-its-built)
+12. [Models](#models)
+13. [What running on hosted Meko taught us](#what-running-on-hosted-meko-taught-us)
+14. [Meko plan limits](#meko-plan-limits)
+15. [Notes](#notes)
+
+## Overview
+
 ![Canon](docs/screenshots/canon.png)
 
 | Brief objective | How Canon does it |
@@ -27,6 +47,19 @@
 
 The scoreboard above comes from deterministic stand-in agents that follow exactly the rules they retrieved, so the numbers are reproducible. The connection to the real tools is verified separately:
 
+## Live with Claude on hosted Meko
+
+Nov 29, 2026: hosted Meko (Standard tier) plus `claude-sonnet-5-5`, every model call real (0 fallbacks), [log](docs/live/canon-live-claude-2026-11-29.log).
+
+| | Without Meko | With Meko |
+|---|---:|---:|
+| Violations in first drafts | 4 | **1** |
+| Rework cycles | 6 | **2** |
+| Human corrections | 6 | **1** |
+| Rules followed by both agents | 71% | **100%** |
+
+Twelve model calls wrote twelve route modules, and the review check scored the model's real code. Running the real model also exposed a reviewer bug, now fixed: it flagged compliant code because the model's docstrings *mentioned* the rules ("never float", "no print()"). The check now ignores comments and docstrings, and ADR-001 matches float used as a type or conversion, not a guard that rejects floats.
+
 ## Verified with the real tools (2026-11-25, [log](docs/live/coding-agents-connect.log))
 
 On a fresh `orders-service` git repo, with Claude Code 2.1, Codex CLI 0.172, OpenCode 1.18 and Cursor's config:
@@ -41,41 +74,6 @@ On a fresh `orders-service` git repo, with Claude Code 2.1, Codex CLI 0.172, Ope
 | `git commit` with float money, `print()`, `requests` | pre-commit hook blocked it: ADR-001, STYLE-LOG and D-001 (run against the local Meko stand-in to save quota; D-001 exists only as a memory, not in any file) |
 
 End-to-end sessions with a live model in real Claude Code and OpenCode are below (Cursor has no headless mode, so its session is the dashboard replay).
-
-## Run it with your own Claude Code and Cursor
-```bash
-python -m canon.cli connect --client claude-code,cursor --repo ~/code/orders-service
-python -m canon.cli verify --repo ~/code/orders-service
-python -m canon.headless          # seeds the standards and decision D-001 into Meko
-```
-1. In Claude Code, in the repo: "Add a loyalty-points endpoint that notifies the partner API." It calls `context_search`, finds ADR-001/D-001, and uses `Decimal` + `httpx`. Then tell it: "From now on, all retries use tenacity." It saves `DECISION [D-002]`.
-2. In Cursor, same repo: "Add a refunds webhook with retries." Cursor's `context_search` returns D-002 from Claude Code's memory, and it uses tenacity without being told.
-3. `git commit`: the hook runs `canon review` against both decisions.
-
-## Run
-```bash
-uvicorn canon.server:app --port 8001     # or: python -m canon.headless
-```
-
-## Demo video
-[docs/demo/canon.mp4](docs/demo/canon.mp4): 3:28, narrated and captioned. Regenerate it with:
-```bash
-python scripts/demo_video.py          # add --live to record against hosted Meko and the model
-```
-Needs ffmpeg, playwright's Chromium, and Piper (`pip install piper-tts`, set `PIPER_VOICE` to an .onnx voice) or espeak-ng.
-
-## Setup
-
-```bash
-pip install -r requirements.txt
-python -m pytest -q                              # no keys needed
-uvicorn canon.server:app --port 8001         # dashboard at http://localhost:8001
-python -m canon.headless                        # or headless, printing the metrics
-```
-
-Open the dashboard, press the numbered steps left to right, then click any item. The timeline shows every agent step (retrievals, memory writes, access denials, tool calls) with timing and tokens. **Replay from Meko trace** re-runs the decision from the trace stored in Meko, and **Raw Meko trace** shows `conversation_get`.
-
-**Connect real Meko.** `cp .env.example .env` and set `MEKO_API_KEY` (from your Meko account → API keys). The app then uses hosted Meko and creates its datapacks on first use. `ANTHROPIC_API_KEY` is optional: with it, agents that write text use Claude and real token usage is recorded. `DATABASE_URL` (YugabyteDB/Postgres, see `docker-compose.yml`) is optional for the app's own tables; SQLite otherwise. On a Free-tier account that can't create more datapacks, map them onto an existing one: `MEKO_DATAPACK_MAP="*=meko_default_datapack"`.
 
 ## Two real coding agents, one Meko memory (Nov 30, 2026)
 
@@ -96,28 +94,44 @@ Transcripts: [Claude Code](docs/live/claude-code-session-2026-11-30.log), [OpenC
 
 To run the same with your tools: `canon connect --client claude-code,opencode --repo <repo>`, then `claude -p "<ticket>"` and `opencode run "<ticket>"` in that repo. Cursor works the same way through its own config (`--client cursor`), but it has no headless mode to script.
 
+## Demo video
+[docs/demo/canon.mp4](docs/demo/canon.mp4): 3:28, narrated and captioned. Regenerate it with:
+```bash
+python scripts/demo_video.py          # add --live to record against hosted Meko and the model
+```
+Needs ffmpeg, playwright's Chromium, and Piper (`pip install piper-tts`, set `PIPER_VOICE` to an .onnx voice) or espeak-ng.
+
+## Run
+```bash
+uvicorn canon.server:app --port 8001     # or: python -m canon.headless
+```
+
+## Setup
+
+```bash
+pip install -r requirements.txt
+python -m pytest -q                              # no keys needed
+uvicorn canon.server:app --port 8001         # dashboard at http://localhost:8001
+python -m canon.headless                        # or headless, printing the metrics
+```
+
+Open the dashboard, press the numbered steps left to right, then click any item. The timeline shows every agent step (retrievals, memory writes, access denials, tool calls) with timing and tokens. **Replay from Meko trace** re-runs the decision from the trace stored in Meko, and **Raw Meko trace** shows `conversation_get`.
+
+**Connect real Meko.** `cp .env.example .env` and set `MEKO_API_KEY` (from your Meko account → API keys). The app then uses hosted Meko and creates its datapacks on first use. `ANTHROPIC_API_KEY` is optional: with it, agents that write text use Claude and real token usage is recorded. `DATABASE_URL` (YugabyteDB/Postgres, see `docker-compose.yml`) is optional for the app's own tables; SQLite otherwise. On a Free-tier account that can't create more datapacks, map them onto an existing one: `MEKO_DATAPACK_MAP="*=meko_default_datapack"`.
+
+## Run it with your own Claude Code and Cursor
+```bash
+python -m canon.cli connect --client claude-code,cursor --repo ~/code/orders-service
+python -m canon.cli verify --repo ~/code/orders-service
+python -m canon.headless          # seeds the standards and decision D-001 into Meko
+```
+1. In Claude Code, in the repo: "Add a loyalty-points endpoint that notifies the partner API." It calls `context_search`, finds ADR-001/D-001, and uses `Decimal` + `httpx`. Then tell it: "From now on, all retries use tenacity." It saves `DECISION [D-002]`.
+2. In Cursor, same repo: "Add a refunds webhook with retries." Cursor's `context_search` returns D-002 from Claude Code's memory, and it uses tenacity without being told.
+3. `git commit`: the hook runs `canon review` against both decisions.
+
 ## Review with Semgrep
 
 `canon review` runs the team rules as [Semgrep](https://semgrep.dev) rules ([canon/semgrep/team-rules.yml](canon/semgrep/team-rules.yml)) on the changed files, and keeps findings on added lines. Semgrep reads the code structurally, so docstrings, comments, `isinstance(x, float)` guards and error messages that *mention* a rule never match. That was the regex check's weak spot once a real model started writing docstrings that cite the rules. Without Semgrep installed, or without the files present, it falls back to the regex check (comments and docstrings blanked). The pre-commit hook and the GitHub Action use the same command, and the output says which engine ran.
-
-## Live with Claude on hosted Meko
-
-Nov 29, 2026: hosted Meko (Standard tier) plus `claude-sonnet-5-5`, every model call real (0 fallbacks), [log](docs/live/canon-live-claude-2026-11-29.log).
-
-| | Without Meko | With Meko |
-|---|---:|---:|
-| Violations in first drafts | 4 | **1** |
-| Rework cycles | 6 | **2** |
-| Human corrections | 6 | **1** |
-| Rules followed by both agents | 71% | **100%** |
-
-Twelve model calls wrote twelve route modules, and the review check scored the model's real code. Running the real model also exposed a reviewer bug, now fixed: it flagged compliant code because the model's docstrings *mentioned* the rules ("never float", "no print()"). The check now ignores comments and docstrings, and ADR-001 matches float used as a type or conversion, not a guard that rejects floats.
-
-## Models
-
-With `ANTHROPIC_API_KEY` set, agents call Claude (`claude-sonnet-5-5` by default; set `LLM_MODEL` to change it). Here the model writes each route module from the ticket and the team rules it retrieved from Meko. What stays deterministic, so results are auditable and replayable: the review check (regexes over code, with comments and docstrings blanked), the rules and decisions themselves, and the scoreboard.
-
-Without a key, each model call is replaced by deterministic text built from the same retrieved context, and tokens are estimated from the exact prompt. Every run with a key ends with a line like `llm: claude-sonnet-5-5 · 96 model calls · 0 fallbacks`. Any call that failed is counted as a fallback and its error is shown, never hidden. Extended thinking is off for these short, structured turns (`LLM_THINKING=1` turns it on).
 
 ## How it's built
 
@@ -131,6 +145,12 @@ scripts/       screenshots.py: runs the dashboard and captures docs/screenshots/
 ```
 
 Offline runs use `mekokit`'s local stand-in, which implements Meko's tool names and the response shapes verified on hosted Meko. Live runs use the same code against `https://mcp.mekodata.ai/mcp` (logs in [docs/live](docs/live)).
+
+## Models
+
+With `ANTHROPIC_API_KEY` set, agents call Claude (`claude-sonnet-5-5` by default; set `LLM_MODEL` to change it). Here the model writes each route module from the ticket and the team rules it retrieved from Meko. What stays deterministic, so results are auditable and replayable: the review check (regexes over code, with comments and docstrings blanked), the rules and decisions themselves, and the scoreboard.
+
+Without a key, each model call is replaced by deterministic text built from the same retrieved context, and tokens are estimated from the exact prompt. Every run with a key ends with a line like `llm: claude-sonnet-5-5 · 96 model calls · 0 fallbacks`. Any call that failed is counted as a fallback and its error is shown, never hidden. Extended thinking is off for these short, structured turns (`LLM_THINKING=1` turns it on).
 
 ## What running on hosted Meko taught us
 
