@@ -58,28 +58,11 @@ uvicorn canon.server:app --port 8001     # or: python -m canon.headless
 ```
 
 ## Demo video
-[docs/demo/canon.mp4](docs/demo/canon.mp4) (3:28, narrated, captions also in [canon.srt](docs/demo/canon.srt)):
-
-| Time | What it shows |
-|---|---|
-| 0:00 | The problem, and the idea: one Meko datapack for every coding agent |
-| 0:36 | The dashboard, step by step: codify, Claude Code session, Cursor session, baseline, PR review, then one ticket opened |
-| 1:46 | The real tools, from the logs in `docs/live/`: `canon connect` and `canon verify`, Claude Code saving D-002, OpenCode on another branch following it, the pre-commit hook blocking a commit |
-| 2:55 | Live results on hosted Meko with Claude, the limits, and where to find the code |
-
-The dashboard part is recorded on the local Meko stand-in, so anyone can regenerate it; its numbers are the offline run's. The terminal scenes are excerpts of the real transcripts.
+[docs/demo/canon.mp4](docs/demo/canon.mp4): 3:28, narrated and captioned. Regenerate it with:
 ```bash
 python scripts/demo_video.py          # add --live to record against hosted Meko and the model
 ```
-Narration is in `docs/demo/narration.json`. The voice is Piper (`pip install piper-tts`, set `PIPER_VOICE` to an .onnx voice), or espeak-ng if Piper is not installed. Needs ffmpeg and playwright's Chromium.
-
-Shot list for a longer hand-recorded version:
-1. Problem: three tools, three drifting rules files (0:00–0:30).
-2. `canon connect` + `canon verify` for Claude Code and Cursor; show the installer's ✓ checks (0:30–1:00).
-3. Codify → Session 1: open ORD-103, the tech lead's correction, the `save team decision` memory write (1:00–2:00).
-4. Session 2: open ORD-106 (Cursor): the planner step lists D-001 from Claude Code's memory; clean draft (2:00–2:45).
-5. Baseline + scoreboard; `canon review` on the sample PR flags D-001, which exists only in memory (2:45–3:45).
-
+Needs ffmpeg, playwright's Chromium, and Piper (`pip install piper-tts`, set `PIPER_VOICE` to an .onnx voice) or espeak-ng.
 
 ## Setup
 
