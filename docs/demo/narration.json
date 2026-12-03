@@ -6,50 +6,147 @@
    "title": "Canon",
    "lines": [
     "Theme 1 · Coding agents and ADLC",
-    "Teach the standard once. Every coding agent follows it."
+    "One memory, every coding agent."
    ],
-   "say": "Canon. Every coding agent on a team, Claude Code, Cursor, OpenCode, starts each session knowing nothing about the team's decisions. Canon puts those decisions in one Meko datapack that every agent reads before it writes code. This recording runs on the local Meko stand-in, so it is fast and repeatable. The closing card shows the numbers from the live run on hosted Meko with Claude."
+   "say": "Canon. Most teams now code with several AI agents: Claude Code, Codex, Cursor, OpenCode. Each one keeps its own rules file, and those files drift apart. When a tech lead makes a decision in one tool's session, the next tool never hears about it, so people make the same correction again and again."
+  },
+  {
+   "do": "card",
+   "title": "The idea",
+   "lines": [
+    "Standards and decisions live in one Meko datapack.",
+    "Every agent reads it before it writes code,",
+    "and writes back what the team decides."
+   ],
+   "say": "Canon fixes that by giving every agent the same memory. The team's standards and decisions live in one Meko datapack. Every agent reads it before it writes code, and writes back what the team decides. Here is the dashboard, running on the offline copy of Meko so you can repeat it."
   },
   {
    "do": "step",
    "step": "codify",
-   "say": "Step one. Canon turns the team's architecture decision records and style guide into rules and memories in a Meko datapack. Money must be integer cents, logging must be structured, pagination must use cursors."
+   "say": "Step one, codify. Canon turns the team's architecture decision records and style guide into a Meko knowledge base. Money is Decimal, never float. Logging goes through structlog. Errors are problem JSON, and pagination uses cursors."
   },
   {
    "do": "step",
    "step": "session_claude",
-   "say": "Session one, Claude Code works three order tickets. It reads the datapack first. On one ticket a human makes a new decision, D 0 0 1, and Canon saves it to Meko as a team memory."
+   "say": "Session one. Claude Code works three order tickets. Before writing code it searches Meko for the rules that apply. On one ticket the tech lead bans the requests library, and Canon saves that as team decision D 0 0 1."
   },
   {
    "do": "step",
    "step": "session_cursor",
-   "say": "Session two is a different agent, Cursor, in a fresh session. It has never seen session one, but it pulls the same datapack, including the decision the human just made."
+   "say": "Session two is a different tool, Cursor, in a fresh session. It never saw session one. But it searches the same datapack, finds D 0 0 1, and uses httpx instead."
   },
   {
    "do": "step",
    "step": "baseline",
-   "say": "For comparison, the same tickets run without Meko. Each tool only has its own rules file, and the violations come back."
+   "say": "For comparison, the same tickets run the usual way, where each tool only has its own rules file. The violations come back, and so do the human corrections."
   },
   {
    "do": "step",
    "step": "review_pr",
-   "say": "Finally, canon review checks a pull request against team memory, with Semgrep rules generated from the same decisions. It runs as a pre-commit hook or in CI."
+   "say": "Last, canon review checks a pull request against team memory, so a decision that lives only in Meko is still enforced."
   },
   {
    "do": "item",
    "match": "106",
-   "say": "Here is ticket 106 from the Cursor session. You can see which rules and memories it retrieved, and that it followed a decision made by a human in a different tool."
+   "say": "Open any ticket to see why the agent did what it did: which rules and memories it retrieved, and the decision it followed, made by a human in a different tool."
+  },
+  {
+   "do": "term",
+   "title": "canon connect · real CLIs",
+   "lines": [
+    "$ canon connect --client claude-code,codex,cursor,opencode",
+    "+ ✓ Connectivity: MCP server reachable at https://mcp.mekodata.ai/mcp",
+    "+ ✓ Tools: All 4 core tools present (57 total).",
+    "+ ✓ Canary OK — datapack_search found a datapack.",
+    "# … the same three checks pass for Codex, Cursor and OpenCode",
+    "* wrote CLAUDE.md · AGENTS.md · .cursor/rules/meko-team-context.mdc",
+    "",
+    "$ canon verify",
+    "+ claude-code  connected",
+    "+ codex        connected",
+    "# cursor       no CLI to query (validated by Meko's installer)",
+    "+ opencode     connected"
+   ],
+   "say": "That was the simulation. Now the real tools. Canon connect runs Meko's official installer for each coding tool, then writes a short rules block telling the agent to search Meko first. Canon verify asks each tool's own command line, and they report Meko connected."
+  },
+  {
+   "do": "term",
+   "title": "Claude Code · claude -p · ticket ORD-201 · main",
+   "lines": [
+    "# Tech lead: “From now on, every outbound HTTP call retries with tenacity.”",
+    "$ mcp__meko__context_search  “add POST /customers/{id}/loyalty/points …”",
+    "$ mcp__meko__memory_add",
+    "* DECISION [D-002] Every outbound HTTP call retries with tenacity:",
+    "*   3 attempts, exponential backoff. Applies alongside D-001.",
+    "$ Write app/routes/loyalty.py   # httpx + tenacity",
+    "$ git diff | canon review --diff -",
+    "+ 0 findings"
+   ],
+   "say": "Here is a real Claude Code session, run headless with Claude Sonnet five point five. The tech lead says every outbound call should retry with tenacity. Claude Code searches Meko first, then saves the new rule to Meko as team decision D 0 0 2, writes the endpoint with it, and canon review reports zero findings."
+  },
+  {
+   "do": "term",
+   "title": "OpenCode · opencode run · ticket ORD-202 · branch ord-202",
+   "lines": [
+    "# A different tool, a fresh session, a different branch",
+    "$ meko_context_search  “add POST /webhooks/refunds …”",
+    "$ meko_knowledgebase_search",
+    "$ Write app/routes/refunds.py   # retries with tenacity (D-002)",
+    "$ canon review",
+    "! ADR-004    IDs from app.ids.new_id() (UUIDv7)",
+    "!            refund_id = str(uuid.uuid4())",
+    "$ Edit app/routes/refunds.py",
+    "$ canon review",
+    "+ 0 findings",
+    "* D-002: retries use tenacity, 3 attempts with exponential backoff."
+   ],
+   "say": "Then a real OpenCode session, on another branch, picks up the next ticket. It searches the same Meko datapack and writes its retries with tenacity, following D 0 0 2. Canon review catches one slip, an ID made the wrong way, which breaks A D R 4. OpenCode fixes it, and the review comes back clean."
+  },
+  {
+   "do": "term",
+   "title": "git commit · pre-commit hook",
+   "lines": [
+    "$ canon install-hook",
+    "+ installed .git/hooks/pre-commit",
+    "$ git commit -m \"add loyalty points\"",
+    "! ADR-001    Money is Decimal, never float",
+    "!            points: float = payload[\"amount\"] * 0.05",
+    "! STYLE-LOG  structlog, never print()",
+    "! D-001      Outbound HTTP: httpx with timeout=10; requests is banned",
+    "! 4 finding(s)",
+    "! canon: commit blocked by team standards"
+   ],
+   "say": "And if someone skips the agents altogether, the pre-commit hook stops the code at the door. This commit uses float money, print, and the banned requests library, so it is blocked."
   },
   {
    "do": "card",
-   "title": "Live run · hosted Meko + Claude Sonnet 5.5",
+   "title": "Live results · hosted Meko + Claude Sonnet 5.5",
    "lines": [
-    "Rule violations: 4 → 1",
-    "Rules followed by both agents: 71% → 100%",
-    "Real Claude Code saved decision D-002 to Meko",
-    "Real OpenCode, on another branch, retrieved it and applied it"
+    "Rule violations in first drafts: 4 → 1",
+    "Human corrections: 6 → 1",
+    "Rework cycles: 6 → 2",
+    "Rules followed by both agents: 71% → 100%"
    ],
-   "say": "On the live run, violations dropped from four to one, and both agents followed the team's rules every time. A real Claude Code session saved a decision, and a real OpenCode session on another branch found it and applied it. That is Canon."
+   "say": "On hosted Meko, with every agent call made by Claude, the same tickets went from four rule violations to one, human corrections from six to one, and both agents followed the team's rules every time."
+  },
+  {
+   "do": "card",
+   "title": "What is not done yet",
+   "lines": [
+    "Cursor has no headless mode, so its dashboard session is a replay",
+    "Per-agent permissions inside Meko need the Pro tier",
+    "OpenCode’s branch already had tenacity in its committed files"
+   ],
+   "say": "To be clear about the limits: Cursor can't run unattended, so its session is a replay. Per agent permissions inside Meko need the Pro tier. And OpenCode's branch already had tenacity in its committed files, so memory may not have been its only clue."
+  },
+  {
+   "do": "card",
+   "title": "Canon",
+   "lines": [
+    "Decide once. Every agent remembers.",
+    "github.com/Rokit12/Canon"
+   ],
+   "say": "Canon. Decide once, and every agent remembers. The code, tests, live logs and both agent transcripts are on GitHub."
   }
  ]
 }

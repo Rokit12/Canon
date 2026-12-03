@@ -33,7 +33,7 @@ On a fresh `orders-service` git repo, with Claude Code 2.1, Codex CLI 0.172, Ope
 
 | Step | Result |
 |---|---|
-| `canon connect --client claude-code,codex,cursor,opencode` | Meko's installer: config, connectivity, 57 tools, canary search all ✓ for each of the 4 clients |
+| `canon connect --client claude-code,codex,cursor,opencode` | Meko's installer: connectivity, all 57 tools and canary search ✓ for each of the 4 clients; config ✓ for Codex, Cursor and OpenCode (Claude Code's config check failed, but `canon verify` shows it connected) |
 | `canon verify` → `claude mcp list` | `meko: https://mcp.mekodata.ai/mcp (HTTP) - ✓ Connected` |
 | `canon verify` → `codex mcp list` | `meko … enabled`, bearer token from `MEKO_API_KEY` |
 | `canon verify` → `opencode mcp list` | `✓ meko connected` |
@@ -58,7 +58,16 @@ uvicorn canon.server:app --port 8001     # or: python -m canon.headless
 ```
 
 ## Demo video
-[docs/demo/canon.mp4](docs/demo/canon.mp4): narrated, captioned walk-through of every step (captions also in [canon.srt](docs/demo/canon.srt)). It is recorded from the dashboard on the local Meko stand-in, so anyone can regenerate it, and ends on the numbers from the live run on hosted Meko with Claude.
+[docs/demo/canon.mp4](docs/demo/canon.mp4) (3:28, narrated, captions also in [canon.srt](docs/demo/canon.srt)):
+
+| Time | What it shows |
+|---|---|
+| 0:00 | The problem, and the idea: one Meko datapack for every coding agent |
+| 0:36 | The dashboard, step by step: codify, Claude Code session, Cursor session, baseline, PR review, then one ticket opened |
+| 1:46 | The real tools, from the logs in `docs/live/`: `canon connect` and `canon verify`, Claude Code saving D-002, OpenCode on another branch following it, the pre-commit hook blocking a commit |
+| 2:55 | Live results on hosted Meko with Claude, the limits, and where to find the code |
+
+The dashboard part is recorded on the local Meko stand-in, so anyone can regenerate it; its numbers are the offline run's. The terminal scenes are excerpts of the real transcripts.
 ```bash
 python scripts/demo_video.py          # add --live to record against hosted Meko and the model
 ```
