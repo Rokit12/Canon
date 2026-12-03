@@ -75,7 +75,7 @@ On a fresh `orders-service` git repo, with Claude Code 2.1, Codex CLI 0.172, Ope
 | Cursor | no CLI to query; installer validation passed |
 | `git commit` with float money, `print()`, `requests` | pre-commit hook blocked it: ADR-001, STYLE-LOG and D-001 (run against the local Meko stand-in to save quota; D-001 exists only as a memory, not in any file) |
 
-End-to-end sessions with a live model in real Claude Code and OpenCode are below (Cursor has no headless mode, so its session is the dashboard replay).
+End-to-end sessions with a live model in real Claude Code and OpenCode are below (Cursor's CLI can also run headless, but it needs a Cursor account key this build didn't have, so Cursor's session is the dashboard replay).
 
 ## Two real coding agents, one Meko memory (Nov 30, 2026)
 
@@ -94,10 +94,10 @@ The first attempt also found a real bug: Canon's rules block gave the datapack's
 
 Transcripts: [Claude Code](docs/live/claude-code-session-2026-11-30.log), [OpenCode](docs/live/opencode-session-2026-11-30.log). The code each agent wrote is in [docs/real-agents](docs/real-agents).
 
-To run the same with your tools: `canon connect --client claude-code,opencode --repo <repo>`, then `claude -p "<ticket>"` and `opencode run "<ticket>"` in that repo. Cursor works the same way through its own config (`--client cursor`), but it has no headless mode to script.
+To run the same with your tools: `canon connect --client claude-code,opencode --repo <repo>`, then `claude -p "<ticket>"` and `opencode run "<ticket>"` in that repo. Cursor works the same way: `canon connect --client cursor`, then, with `CURSOR_API_KEY` set, `agent -p --force --approve-mcps "<ticket>"`. We haven't run that live yet; one forum report says MCP tools can be missing in `-p` mode, so check `agent mcp list` first.
 
 ## Demo video
-[docs/demo/canon.mp4](docs/demo/canon.mp4): 3:28, narrated and captioned. Regenerate it with:
+[docs/demo/canon.mp4](docs/demo/canon.mp4): 3:32, narrated and captioned. Regenerate it with:
 ```bash
 python scripts/demo_video.py          # add --live to record against hosted Meko and the model
 ```

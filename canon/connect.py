@@ -141,6 +141,17 @@ def connect(clients: list[str], repo_dir: str, datapack: str, manual: bool = Fal
     return out
 
 
+def _verify_cursor(cwd: str) -> str:
+    """Cursor's CLI is `agent` (older installs: `cursor-agent`); `agent mcp list` shows each server's state."""
+    exe = shutil.which("agent") or shutil.which("cursor-agent")
+    if not exe:
+        return "Cursor CLI not installed (validated by Meko's installer)"
+    r = subprocess.run([exe, "mcp", "list"], capture_output=True, text=True, timeout=120, cwd=cwd)
+    text = re.sub(r"\x1b\[[0-9;]*m", "", r.stdout + r.stderr)
+    line = next((ln.strip() for ln in text.splitlines() if re.match(r"\s*meko\b", ln, re.I)), "")
+    return f"listed: {line}" if line else f"NOT connected: {text.strip()[-200:]}"
+
+
 def verify(clients: list[str], cwd: str = ".") -> dict:
     """Ask each real tool, through its own CLI, whether Meko is registered and reachable."""
     cmds = {"claude-code": (["claude", "mcp", "list"], r"meko:.*Connected"),
@@ -148,6 +159,9 @@ def verify(clients: list[str], cwd: str = ".") -> dict:
             "opencode": (["opencode", "mcp", "list"], r"meko connected")}
     out = {}
     for c in clients:
+        if c == "cursor":
+            out[c] = _verify_cursor(cwd)
+            continue
         if c not in cmds:
             out[c] = "no CLI to query (validated by Meko's installer)"
             continue

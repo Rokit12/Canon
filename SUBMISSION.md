@@ -31,4 +31,4 @@ uvicorn canon.server:app --port 8000                      # or: python -m canon.
 ```
 
 ## Known limits
-Cursor has no headless mode, so its session is a replay; Meko-side RBAC needs the Pro tier.
+Cursor's session is a replay: its CLI can run headless, but this build had no Cursor account key; Meko-side RBAC needs the Pro tier.

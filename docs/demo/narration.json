@@ -133,11 +133,11 @@
    "do": "card",
    "title": "What is not done yet",
    "lines": [
-    "Cursor has no headless mode, so its dashboard session is a replay",
+    "Cursor’s session is a replay: we had no Cursor account key for its headless CLI",
     "Per-agent permissions inside Meko need the Pro tier",
     "OpenCode’s branch already had tenacity in its committed files"
    ],
-   "say": "To be clear about the limits: Cursor can't run unattended, so its session is a replay. Per agent permissions inside Meko need the Pro tier. And OpenCode's branch already had tenacity in its committed files, so memory may not have been its only clue."
+   "say": "To be clear about the limits: Cursor's command line can run unattended, but we had no Cursor account key, so its session is a replay. Per agent permissions inside Meko need the Pro tier. And OpenCode's branch already had tenacity in its committed files, so memory may not have been its only clue."
   },
   {
    "do": "card",
