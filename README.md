@@ -7,20 +7,22 @@
 ## Contents
 
 1. [Overview](#overview)
-2. [Results](#results-same-6-tickets-full-team-rule-set)
-3. [Live with Claude on hosted Meko](#live-with-claude-on-hosted-meko)
-4. [Verified with the real tools](#verified-with-the-real-tools-2026-11-25-log)
-5. [Two real coding agents, one Meko memory](#two-real-coding-agents-one-meko-memory-nov-30-2026)
-6. [Demo video](#demo-video)
-7. [Run](#run)
-8. [Setup](#setup)
-9. [Run it with your own Claude Code and Cursor](#run-it-with-your-own-claude-code-and-cursor)
-10. [Review with Semgrep](#review-with-semgrep)
-11. [How it's built](#how-its-built)
-12. [Models](#models)
-13. [What running on hosted Meko taught us](#what-running-on-hosted-meko-taught-us)
-14. [Meko plan limits](#meko-plan-limits)
-15. [Notes](#notes)
+2. [Architecture](#architecture)
+3. [Results](#results-same-6-tickets-full-team-rule-set)
+4. [Retrieval quality and Meko self-learning](#retrieval-quality-and-meko-self-learning)
+5. [Live with Claude on hosted Meko](#live-with-claude-on-hosted-meko)
+6. [Verified with the real tools](#verified-with-the-real-tools-2026-11-25-log)
+7. [Two real coding agents, one Meko memory](#two-real-coding-agents-one-meko-memory-nov-30-2026)
+8. [Demo video](#demo-video)
+9. [Run](#run)
+10. [Setup](#setup)
+11. [Run it with your own Claude Code and Cursor](#run-it-with-your-own-claude-code-and-cursor)
+12. [Review with Semgrep](#review-with-semgrep)
+13. [How it's built](#how-its-built)
+14. [Models](#models)
+15. [What running on hosted Meko taught us](#what-running-on-hosted-meko-taught-us)
+16. [Meko plan limits](#meko-plan-limits)
+17. [Notes](#notes)
 
 ## Overview
 
@@ -35,6 +37,28 @@
 | Encouraged: review agent | `python -m canon.cli review --diff my.patch` (or `git diff | ... --diff -`) checks added lines against standards and decisions from Meko; exit code 1 on findings |
 | Lifecycle gates | `canon install-hook --repo <path>` adds a git pre-commit hook that blocks commits with findings; `ci/canon-review.yml` runs the same review on every pull request |
 
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Team knowledge
+    ADR[ADRs + style guide] -->|codify| KB[(Meko KB<br/>canon-orders-service)]
+    H[Human correction] -->|decision D-00x| MEM[(Meko memories<br/>team decisions)]
+  end
+  subgraph Coding agents
+    CC[Claude Code] & CX[Codex] & CU[Cursor] & OC[OpenCode]
+  end
+  CC & CX & CU & OC -->|context_search before coding| KB & MEM
+  CC & OC -->|memory_add new decision| MEM
+  CC & CX & CU & OC --> DIFF[Code change]
+  DIFF --> REV[canon review + Semgrep<br/>rules generated from Meko]
+  REV --> HOOK[pre-commit hook / CI]
+  REV -.->|every step| TR[(Meko conversations<br/>per ticket)]
+  SL[Meko self-learning] -.->|weak searches → context notes| KB
+```
+
+Solid arrows are what agents read and write in Meko; dotted ones are traces and the self-learning loop.
+
 ## Results (same 6 tickets; full team rule set)
 
 | | Without Meko (each tool's own rules file) | With Meko |
@@ -48,6 +72,33 @@
 **Live on hosted Meko** (Standard tier, Nov 28, 2026, [log](docs/live/canon-live-2026-11-28.log)): identical numbers (violations 9 → 1, repeated corrections 3 → 0, rules followed by both agents 14% → 86%) in its own datapack. An earlier live run also matched; Cursor's ORD-106 trace cites "D-001 ← memory f8de73b0 by claude_code:orders-service".
 
 The scoreboard above comes from deterministic stand-in agents that follow exactly the rules they retrieved, so the numbers are reproducible. The connection to the real tools is verified separately:
+
+## Retrieval quality and Meko self-learning
+
+Every repo ships `mekokit/learning.py`, which uses Meko's self-learning tools on the hosted service. It runs in five steps:
+
+1. `selflearning_query_log` lists the agents' searches that Meko rated low or mid.
+2. For each one, Claude checks whether any stored memory or knowledge document answers it.
+3. If one does, the loop adds a `CONTEXT NOTE` memory that pairs the question with that answer word for word.
+4. `selflearning_verify` asks Meko to replay the original search and say whether its score went up.
+5. Eight held-out probes (`canon/probes.py`) score retrieval before and after, with hit@1, hit@3 and MRR. If those probes get worse, the loop deletes its own notes.
+
+Run on hosted Meko, 2026-12-04 ([json](docs/live/selflearning-cloud-2026-12-04.json)):
+
+| Probes (held out) | hit@1 | hit@3 | MRR |
+|---|---:|---:|---:|
+| Before · as agents ask today | 12% | 100% | 0.56 |
+| Before · as a plain question | 12% | 88% | 0.50 |
+| After loop · as agents ask today | 62% | 100% | 0.81 |
+| After loop · as a plain question | 62% | 100% | 0.81 |
+
+| Datapack (Meko's replay of real agent searches) | Weak searches | Note added | Score up | Mean score gain | Band up | Reached high |
+|---|---:|---:|---:|---:|---:|---:|
+| canon-orders-service | 8 | 6 | 6 | +0.30 | 3 | 0 |
+
+The loop lifted the held-out probes (hit@1 12% → 62%, MRR 0.56 → 0.81). In Meko's own replay, 6 of 8 weak searches scored higher and 3 moved from low to mid. None reached high, and 2 refund-webhook searches had nothing in the datapack that answered them, so the loop added no note for them.
+
+Run it yourself: `MEKO_MODE=cloud python -m mekokit.learning canon`. Use `--seed` for the local stand-in.
 
 ## Live with Claude on hosted Meko
 

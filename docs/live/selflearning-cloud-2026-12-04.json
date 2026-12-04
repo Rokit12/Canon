@@ -1,0 +1,353 @@
+{
+ "app": "canon",
+ "meko": "cloud",
+ "model": "claude-sonnet-5-5",
+ "date": "2026-12-04",
+ "probes_before": {
+  "summary": {
+   "keywords": {
+    "n": 8,
+    "hit@1": 0.125,
+    "hit@3": 1.0,
+    "mrr": 0.562
+   },
+   "question": {
+    "n": 8,
+    "hit@1": 0.125,
+    "hit@3": 0.875,
+    "mrr": 0.5
+   }
+  },
+  "probes": {
+   "keywords": [
+    {
+     "q": "money amount refund discount price Decimal float",
+     "dp": "canon-orders-service",
+     "rank": 2,
+     "top": "DECISION [D-002] Every outbound HTTP call retries with tenacity: 3 attempts, exponential backoff. Applies alongside D-00"
+    },
+    {
+     "q": "errors not found problem response",
+     "dp": "canon-orders-service",
+     "rank": 2,
+     "top": "DECISION [D-001] Outbound HTTP calls use httpx.AsyncClient with timeout=10. The requests library is banned: it blocks th"
+    },
+    {
+     "q": "database query repository SQL",
+     "dp": "canon-orders-service",
+     "rank": 2,
+     "top": "DECISION [D-002] Every outbound HTTP call retries with tenacity: 3 attempts, exponential backoff. Applies alongside D-00"
+    },
+    {
+     "q": "new identifier id uuid",
+     "dp": "canon-orders-service",
+     "rank": 2,
+     "top": "DECISION [D-002] Every outbound HTTP call retries with tenacity: 3 attempts, exponential backoff. Applies alongside D-00"
+    },
+    {
+     "q": "logging print log",
+     "dp": "canon-orders-service",
+     "rank": 2,
+     "top": "DECISION [D-001] Outbound HTTP calls use httpx.AsyncClient with timeout=10. The requests library is banned: it blocks th"
+    },
+    {
+     "q": "pagination list collection offset cursor",
+     "dp": "canon-orders-service",
+     "rank": 2,
+     "top": "DECISION [D-002] Every outbound HTTP call retries with tenacity: 3 attempts, exponential backoff. Applies alongside D-00"
+    },
+    {
+     "q": "outbound HTTP call webhook requests httpx timeout",
+     "dp": "canon-orders-service",
+     "rank": 1,
+     "top": "DECISION [D-001] Outbound HTTP calls use httpx.AsyncClient with timeout=10. The requests library is banned: it blocks th"
+    },
+    {
+     "q": "testing endpoint pytest test",
+     "dp": "canon-orders-service",
+     "rank": 2,
+     "top": "DECISION [D-002] Every outbound HTTP call retries with tenacity: 3 attempts, exponential backoff. Applies alongside D-00"
+    }
+   ],
+   "question": [
+    {
+     "q": "How should money amounts like refunds be stored in the orders service?",
+     "dp": "canon-orders-service",
+     "rank": null,
+     "top": "DECISION [D-002] Every outbound HTTP call retries with tenacity: 3 attempts, exponential backoff. Applies alongside D-00"
+    },
+    {
+     "q": "What format should API error responses use?",
+     "dp": "canon-orders-service",
+     "rank": 2,
+     "top": "DECISION [D-002] Every outbound HTTP call retries with tenacity: 3 attempts, exponential backoff. Applies alongside D-00"
+    },
+    {
+     "q": "How should code access the database?",
+     "dp": "canon-orders-service",
+     "rank": 2,
+     "top": "DECISION [D-001] Outbound HTTP calls use httpx.AsyncClient with timeout=10. The requests library is banned: it blocks th"
+    },
+    {
+     "q": "How do we generate new identifiers for records?",
+     "dp": "canon-orders-service",
+     "rank": 2,
+     "top": "DECISION [D-002] Every outbound HTTP call retries with tenacity: 3 attempts, exponential backoff. Applies alongside D-00"
+    },
+    {
+     "q": "Which logging library should application code use?",
+     "dp": "canon-orders-service",
+     "rank": 2,
+     "top": "DECISION [D-001] Outbound HTTP calls use httpx.AsyncClient with timeout=10. The requests library is banned: it blocks th"
+    },
+    {
+     "q": "How should list endpoints paginate their results?",
+     "dp": "canon-orders-service",
+     "rank": 2,
+     "top": "DECISION [D-002] Every outbound HTTP call retries with tenacity: 3 attempts, exponential backoff. Applies alongside D-00"
+    },
+    {
+     "q": "Which HTTP client should we use for outbound calls?",
+     "dp": "canon-orders-service",
+     "rank": 1,
+     "top": "DECISION [D-001] Outbound HTTP calls use httpx.AsyncClient with timeout=10. The requests library is banned: it blocks th"
+    },
+    {
+     "q": "What must every new endpoint ship with?",
+     "dp": "canon-orders-service",
+     "rank": 2,
+     "top": "DECISION [D-002] Every outbound HTTP call retries with tenacity: 3 attempts, exponential backoff. Applies alongside D-00"
+    }
+   ]
+  }
+ },
+ "probes_after": {
+  "summary": {
+   "keywords": {
+    "n": 8,
+    "hit@1": 0.625,
+    "hit@3": 1.0,
+    "mrr": 0.812
+   },
+   "question": {
+    "n": 8,
+    "hit@1": 0.625,
+    "hit@3": 1.0,
+    "mrr": 0.812
+   }
+  },
+  "probes": {
+   "keywords": [
+    {
+     "q": "money amount refund discount price Decimal float",
+     "dp": "canon-orders-service",
+     "rank": 1,
+     "top": "CONTEXT NOTE \u2014 Q: What type should be used to represent monetary amounts like prices, refunds, and discounts, and how sh"
+    },
+    {
+     "q": "errors not found problem response",
+     "dp": "canon-orders-service",
+     "rank": 2,
+     "top": "DECISION [D-001] Outbound HTTP calls use httpx.AsyncClient with timeout=10. The requests library is banned: it blocks th"
+    },
+    {
+     "q": "database query repository SQL",
+     "dp": "canon-orders-service",
+     "rank": 2,
+     "top": "CONTEXT NOTE \u2014 Q: What pagination style should collection endpoints use (cursor vs. offset), and what are the query para"
+    },
+    {
+     "q": "new identifier id uuid",
+     "dp": "canon-orders-service",
+     "rank": 1,
+     "top": "CONTEXT NOTE \u2014 Q: How should new identifiers (UUIDs) be generated in application code?\nA: [doc:ADR-004-ids.md@e6af6471 \u00a7"
+    },
+    {
+     "q": "logging print log",
+     "dp": "canon-orders-service",
+     "rank": 1,
+     "top": "CONTEXT NOTE \u2014 Q: What is the team's convention for logging in application code, and is print() allowed?\nA: [doc:STYLE.m"
+    },
+    {
+     "q": "pagination list collection offset cursor",
+     "dp": "canon-orders-service",
+     "rank": 1,
+     "top": "CONTEXT NOTE \u2014 Q: What pagination style should collection endpoints use (cursor vs. offset), and what are the query para"
+    },
+    {
+     "q": "outbound HTTP call webhook requests httpx timeout",
+     "dp": "canon-orders-service",
+     "rank": 1,
+     "top": "CONTEXT NOTE \u2014 Q: What HTTP client and timeout should be used for outbound HTTP calls such as webhook requests?\nA: DECIS"
+    },
+    {
+     "q": "testing endpoint pytest test",
+     "dp": "canon-orders-service",
+     "rank": 2,
+     "top": "CONTEXT NOTE \u2014 Q: What HTTP client and timeout settings should be used when making outbound calls to an external service"
+    }
+   ],
+   "question": [
+    {
+     "q": "How should money amounts like refunds be stored in the orders service?",
+     "dp": "canon-orders-service",
+     "rank": 1,
+     "top": "CONTEXT NOTE \u2014 Q: What type should be used to represent monetary amounts like prices, refunds, and discounts, and how sh"
+    },
+    {
+     "q": "What format should API error responses use?",
+     "dp": "canon-orders-service",
+     "rank": 2,
+     "top": "CONTEXT NOTE \u2014 Q: What HTTP client and timeout settings should be used when making outbound calls to an external service"
+    },
+    {
+     "q": "How should code access the database?",
+     "dp": "canon-orders-service",
+     "rank": 2,
+     "top": "CONTEXT NOTE \u2014 Q: What is the team's convention for logging in application code, and is print() allowed?\nA: [doc:STYLE.m"
+    },
+    {
+     "q": "How do we generate new identifiers for records?",
+     "dp": "canon-orders-service",
+     "rank": 1,
+     "top": "CONTEXT NOTE \u2014 Q: How should new identifiers (UUIDs) be generated in application code?\nA: [doc:ADR-004-ids.md@e6af6471 \u00a7"
+    },
+    {
+     "q": "Which logging library should application code use?",
+     "dp": "canon-orders-service",
+     "rank": 1,
+     "top": "CONTEXT NOTE \u2014 Q: What is the team's convention for logging in application code, and is print() allowed?\nA: [doc:STYLE.m"
+    },
+    {
+     "q": "How should list endpoints paginate their results?",
+     "dp": "canon-orders-service",
+     "rank": 1,
+     "top": "CONTEXT NOTE \u2014 Q: What pagination style should collection endpoints use (cursor vs. offset), and what are the query para"
+    },
+    {
+     "q": "Which HTTP client should we use for outbound calls?",
+     "dp": "canon-orders-service",
+     "rank": 1,
+     "top": "DECISION [D-001] Outbound HTTP calls use httpx.AsyncClient with timeout=10. The requests library is banned: it blocks th"
+    },
+    {
+     "q": "What must every new endpoint ship with?",
+     "dp": "canon-orders-service",
+     "rank": 2,
+     "top": "CONTEXT NOTE \u2014 Q: What HTTP client and timeout settings should be used when making outbound calls to an external service"
+    }
+   ]
+  }
+ },
+ "loops": [
+  {
+   "datapack": "canon-orders-service",
+   "fixes": [
+    {
+     "query": "add POST /webhooks/refunds that records a refund for an order and calls the payment provider refund API at PAYMENT_PROVIDER_URL",
+     "before": "low",
+     "after": "low",
+     "fixed": false,
+     "why": "no result answers it"
+    },
+    {
+     "query": "add POST /webhooks/refunds route that records a refund for an order and calls the payment provider refund API at PAYMENT_PROVIDER_URL, in app/routes/refunds.py registered in app/main.py",
+     "before": "low",
+     "after": "low",
+     "fixed": false,
+     "why": "no result answers it"
+    },
+    {
+     "query": "add POST /customers/{customer_id}/loyalty/points awarding 5% of order amount and notifying loyalty partner API via HTTP",
+     "question": "What HTTP client and timeout settings should be used when making outbound calls to an external service, such as notifying a loyalty partner API from a new endpoint?",
+     "before": "low",
+     "after": "low",
+     "before_score": 0.2686,
+     "after_score": 0.3978,
+     "fixed": false,
+     "verify": {
+      "test_prompt_id": "d222ee28-7586-4947-8b23-398e6a6e805b"
+     }
+    },
+    {
+     "query": "outbound HTTP call webhook requests httpx timeout",
+     "question": "What HTTP client and timeout should be used for outbound HTTP calls such as webhook requests?",
+     "before": "mid",
+     "after": "mid",
+     "before_score": 0.6357,
+     "after_score": 0.7002,
+     "fixed": false,
+     "verify": {
+      "test_prompt_id": "2f423175-6294-4037-b490-273f057e8d7e"
+     }
+    },
+    {
+     "query": "logging print log",
+     "question": "What is the team's convention for logging in application code, and is print() allowed?",
+     "before": "low",
+     "after": "low",
+     "before_score": 0.1699,
+     "after_score": 0.4248,
+     "fixed": false,
+     "verify": {
+      "test_prompt_id": "113eda06-1a3e-4a1e-a3a1-2100b26bdc13"
+     }
+    },
+    {
+     "query": "money amount refund discount price Decimal float",
+     "question": "What type should be used to represent monetary amounts like prices, refunds, and discounts, and how should they be rounded?",
+     "before": "low",
+     "after": "mid",
+     "before_score": 0.1455,
+     "after_score": 0.6212,
+     "fixed": false,
+     "verify": {
+      "test_prompt_id": "ad0f73d5-635e-4ca7-b352-e3177b1f55af"
+     }
+    },
+    {
+     "query": "pagination list collection offset cursor",
+     "question": "What pagination style should collection endpoints use (cursor vs. offset), and what are the query parameters and response format?",
+     "before": "low",
+     "after": "mid",
+     "before_score": 0.1654,
+     "after_score": 0.532,
+     "fixed": false,
+     "verify": {
+      "test_prompt_id": "0d607769-2528-4863-8e8b-d2276cc896b1"
+     }
+    },
+    {
+     "query": "new identifier id uuid",
+     "question": "How should new identifiers (UUIDs) be generated in application code?",
+     "before": "low",
+     "after": "mid",
+     "before_score": 0.1466,
+     "after_score": 0.6623,
+     "fixed": false,
+     "verify": {
+      "test_prompt_id": "07ea223a-c22d-4630-8cb4-ea40db31ba1f"
+     }
+    }
+   ],
+   "fixed": 0,
+   "tried": 8
+  }
+ ],
+ "quality_before": {
+  "canon-orders-service": {
+   "pct": 0,
+   "potential_pct": 100,
+   "searches": 77,
+   "high": 0
+  }
+ },
+ "quality_after": {
+  "canon-orders-service": {
+   "pct": 0,
+   "potential_pct": 100,
+   "searches": 106,
+   "high": 0
+  }
+ }
+}
