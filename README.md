@@ -4,6 +4,8 @@
 
 **Key tools:** **Semgrep** (team rules generated from the decisions in Meko) · **Claude Code** and **OpenCode** (real coding-agent sessions sharing one memory).
 
+**Live demo:** [rokit12.github.io/Canon/](https://rokit12.github.io/Canon/). It's a recorded run on hosted Meko with Claude: click the numbered steps to replay what the agents did, and open any item to see its Meko decision trace. To run it live, follow [Setup](#setup).
+
 ## Contents
 
 1. [Overview](#overview)
@@ -157,6 +159,12 @@ Needs ffmpeg, playwright's Chromium, and Piper (`pip install piper-tts`, set `PI
 ## Run
 ```bash
 uvicorn canon.server:app --port 8001     # or: python -m canon.headless
+```
+
+To record a run as a static demo page (this is how the live demo was made):
+
+```bash
+MEKO_MODE=cloud python -m mekokit.snapshot canon codify session_claude session_cursor baseline review_pr --sleep-before session_cursor --out demo-site
 ```
 
 ## Setup

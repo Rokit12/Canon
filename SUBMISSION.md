@@ -3,6 +3,7 @@
 **Theme:** Theme 1 · Coding agents and ADLC
 **One line:** Teach the standard once: every coding agent (Claude Code, Codex, Cursor, OpenCode) reads and writes the same team memory in Meko.
 **Repository:** https://github.com/Rokit12/Canon
+**Live demo:** https://rokit12.github.io/Canon/ (recorded run on hosted Meko with Claude; click the steps to replay it)
 **Demo video:** [docs/demo/canon.mp4](docs/demo/canon.mp4) (3:32)
 **Pitch deck:** 12 slides (PDF uploaded with the submission)
 
