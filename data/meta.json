@@ -1,0 +1,113 @@
+{
+ "meta": {
+  "slug": "canon",
+  "name": "Canon",
+  "theme": "Theme 1 \u00b7 Coding agents and ADLC",
+  "tagline": "teach the standard once; every coding agent follows it",
+  "steps": [
+   {
+    "id": "codify",
+    "label": "Codify the project",
+    "sub": "ADRs + style guide \u2192 datapack"
+   },
+   {
+    "id": "session_claude",
+    "label": "Session 1 \u00b7 Claude Code",
+    "sub": "ORD-101..103, human decides D-001"
+   },
+   {
+    "id": "session_cursor",
+    "label": "Session 2 \u00b7 Cursor",
+    "sub": "ORD-104..106, same datapack"
+   },
+   {
+    "id": "baseline",
+    "label": "Same tickets without Meko",
+    "sub": "each tool's own rules file",
+    "primary": false
+   },
+   {
+    "id": "review_pr",
+    "label": "canon review on a PR",
+    "sub": "review agent vs team memory",
+    "primary": false
+   }
+  ],
+  "metric_columns": [
+   "Without Meko",
+   "With Meko"
+  ],
+  "llm": "claude-sonnet-5-5",
+  "feed_title": "Tickets"
+ },
+ "steps": [
+  "codify",
+  "session_claude",
+  "session_cursor",
+  "baseline",
+  "review_pr"
+ ],
+ "frames": 6,
+ "log": [
+  {
+   "step": "codify",
+   "seconds": 0.1,
+   "result": {
+    "added_docs": 0,
+    "already_present": 5
+   }
+  },
+  {
+   "step": "session_claude",
+   "seconds": 72.6,
+   "result": null
+  },
+  {
+   "step": "session_cursor",
+   "seconds": 64.9,
+   "result": null
+  },
+  {
+   "step": "baseline",
+   "seconds": 82.0,
+   "result": null
+  },
+  {
+   "step": "review_pr",
+   "seconds": 1.1,
+   "result": {
+    "violations": [
+     {
+      "rule": "ADR-001",
+      "title": "Money is Decimal, never float",
+      "line": 11,
+      "code": "points: float = payload[\"amount\"] * 0.05"
+     },
+     {
+      "rule": "STYLE-LOG",
+      "title": "structlog, never print()",
+      "line": 13,
+      "code": "print(\"points added\", customer_id)"
+     },
+     {
+      "rule": "D-001",
+      "title": "Outbound HTTP: httpx with timeout=10; requests is banned",
+      "line": 1,
+      "code": "import requests"
+     },
+     {
+      "rule": "D-001",
+      "title": "Outbound HTTP: httpx with timeout=10; requests is banned",
+      "line": 12,
+      "code": "requests.post(LOYALTY_PARTNER_URL, json={\"customer\": customer_id, \"points\": points})"
+     }
+    ],
+    "engine": "regex"
+   }
+  }
+ ],
+ "repo": "https://github.com/Rokit12/Canon",
+ "recorded": "2026-12-11",
+ "meko_mode": "cloud",
+ "llm": "claude-sonnet-5-5"
+}
