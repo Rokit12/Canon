@@ -4,6 +4,8 @@
 **One line:** Teach the standard once: every coding agent (Claude Code, Codex, Cursor, OpenCode) reads and writes the same team memory in Meko.
 **Repository:** https://github.com/Rokit12/Canon
 **Live demo:** https://rokit12.github.io/Canon/ (recorded run on hosted Meko with Claude; click the steps to replay it)
+**Enterprise demo:** https://rokit12.github.io/Canon/enterprise/ (governance scenario, recorded on the local Meko stand-in)
+**Business case:** [docs/BUSINESS.md](docs/BUSINESS.md)
 **Demo video:** [docs/demo/canon.mp4](docs/demo/canon.mp4) (3:32)
 **Pitch deck:** 12 slides (PDF uploaded with the submission)
 
@@ -13,8 +15,37 @@ Each coding tool keeps its own rules file. Decisions made in one session never r
 ## Solution
 ADRs and the style guide go into a Meko datapack. `canon connect` runs Meko's official installer for each tool and adds a rules block pointing at that datapack. A decision made in any session is saved once as a team memory, and the next agent finds it with `context_search`. `canon review` checks every diff against the same memory, with generated Semgrep rules, as a pre-commit hook or in CI.
 
+## Canon for Enterprise
+Shared memory makes one agent's decision every agent's decision; in a company a hallucinated or prompt-injected "decision" spreads just as fast. Canon for Enterprise adds:
+- **Layers:** org → team → repo, each its own Meko datapack.
+- **Approval:** agents can only propose; owners approve.
+- **Trust:** agents obey a decision only if the ledger approved it and its text still hashes to the approved version.
+- **Quarantine:** unapproved or changed decision memories are flagged in the ledger and in Meko.
+- **Blast-radius preview:** before approving, Canon runs a preview on a Postgres branch inside the org datapack (Meko AMP).
+- **Waivers and evidence:** waivers expire, and every review records the rule-set version it was checked against.
+- **Controls:** rules are mapped to SOC 2, ISO 27001 and PCI DSS controls.
+
+The same timeline was run with and without governance: 2 teams, 3 repos, 5 agents, and a prompt-injected "verify=False" decision.
+
+| | No governance | With Canon governance |
+|---|---|---|
+| Unapproved decisions that took effect | 2 | 0 |
+| Drafts with TLS disabled | 2 | 0 |
+| Hook bypasses | 1 | 0 |
+| Reviews with a recorded rule-set version | 0% | 100% |
+
+## Business model
+- **Buyer:** VP Engineering / Head of Platform, with AppSec as co-signer. First segment: regulated teams (fintech, payments, health) with 100–2,000 engineers that use several AI coding tools.
+- **Pricing (hypothesis):** Community free (Apache-2.0); Team $12 per developer per month; Enterprise $19 per developer per month, minimum 100 seats; Meko billed to the customer's own account.
+- **Go to market:** free CLI, then a 4-week pilot (drift scan → import rules → measure → evidence report), expansion team by team, and co-selling with Yugabyte/Meko.
+- **ROI model:** measured 6 → 1 human corrections and 6 → 2 rework cycles. With stated assumptions for 200 developers, that's about 14,000 engineer hours a year, or 14.8× cost; 3.7× at a quarter of the measured effect.
+
 ## How it uses Meko
-knowledge base (`memory_promote`), memories for decisions, `context_search` from inside the coding tools, conversations per ticket, artifacts for merged code, official `meko-mcp` installer.
+knowledge base (`memory_promote`), memories for decisions, `context_search` from inside the coding tools, conversations per ticket, artifacts for merged code, official `meko-mcp` installer. Enterprise:
+- one datapack per org, team and repo layer, with each agent scoped to read all three and write only its own;
+- `memory_update` to retire approved proposals and to quarantine poisoned memories;
+- the decision ledger in AMP Postgres inside the org datapack, with zero-copy branches for blast-radius previews;
+- the evidence report stored as a Meko artifact.
 
 ## Third-party tools
 Semgrep (team rules generated from ADRs), Claude Code 2.1 and OpenCode 1.18 driven headless, git hooks, GitHub Actions; Anthropic Claude (`claude-sonnet-5-5`), FastAPI dashboard, Playwright, Piper TTS + ffmpeg (demo video).
@@ -38,3 +69,5 @@ uvicorn canon.server:app --port 8000                      # or: python -m canon.
 - Per-agent permissions inside Meko need the Pro tier; on Standard, separation is per datapack.
 - OpenCode's branch already had tenacity in its committed files, so D-002 may not have been its only clue.
 - Live results come from one run of 6 tickets.
+- The enterprise scenario has run on the local Meko stand-in (same tool surface, including AMP branches), not yet on hosted Meko; its agents are deterministic stand-ins.
+- Pricing and the ROI model are hypotheses to validate in pilots.

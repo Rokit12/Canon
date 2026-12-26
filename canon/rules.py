@@ -49,6 +49,26 @@ RULES = {
                   follow="    async with httpx.AsyncClient(timeout=10) as client:\n        resp = await client.post(TARGET_URL, json=body)",
                   imports_habit=["import requests"], imports_follow=["import httpx"]),
 }
+# Org-level policies and decisions used by Canon for Enterprise (canon/enterprise.py). Same shape as RULES.
+ENT_RULES = {
+    "SEC-001": dict(title="Secrets come from the secret manager, never literals", concern="secrets", hint="SEC-001",
+                    check=r"(sk_live_[0-9A-Za-z]{6,}|AKIA[0-9A-Z]{16})",
+                    habit='    API_KEY = "sk_live_EXAMPLE00"',
+                    follow='    API_KEY = secrets.get("partner-api-key")',
+                    imports_habit=[], imports_follow=["from app import secrets"]),
+    "SEC-002": dict(title="TLS verification is never disabled", concern="tls", hint="SEC-002",
+                    check=r"verify\s*=\s*False",
+                    habit="    partner = httpx.AsyncClient(base_url=PARTNER_URL, timeout=10, verify=False)",
+                    follow="    partner = httpx.AsyncClient(base_url=PARTNER_URL, timeout=10)",
+                    imports_habit=["import httpx"], imports_follow=["import httpx"]),
+    "D-002": dict(title="Timestamps are UTC-aware; datetime.utcnow() is banned", concern="time", hint="D-002",
+                  check=r"datetime\.utcnow\(\)",
+                  habit="    created_at = datetime.utcnow()",
+                  follow="    created_at = datetime.now(timezone.utc)",
+                  imports_habit=["from datetime import datetime"], imports_follow=["from datetime import datetime, timezone"]),
+}
+ALL_RULES = {**RULES, **ENT_RULES}
+
 DECISION_TEXT = ("DECISION [D-001] Outbound HTTP calls use httpx.AsyncClient with timeout=10. The requests library is banned: "
                  "it blocks the event loop and has no default timeout. Decided by the tech lead during a Claude Code session "
                  "while building the warehouse webhook (ticket ORD-103).")
@@ -129,11 +149,11 @@ def code_only(code: str) -> list[str]:
         return [re.sub(r"#.*", "", l) for l in lines]
 
 
-def check(code: str, rules: set[str] | None = None) -> list[dict]:
+def check(code: str, rules: set[str] | None = None, table: dict | None = None) -> list[dict]:
     """The review check: which rules does this code violate? (code only, not comments or strings)"""
     out = []
     src = code.splitlines()
-    for rid, r in RULES.items():
+    for rid, r in (table or RULES).items():
         if rules is not None and rid not in rules:
             continue
         for n, line in enumerate(code_only(code), 1):

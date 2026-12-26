@@ -2,6 +2,14 @@
 
 **Theme 1 · Coding agents and ADLC.** Team standards and architecture decisions live in one Meko datapack (`canon-orders-service`). Claude Code, Codex, Cursor and OpenCode connect to it through Meko's official installer; a decision made in one tool's session is followed by the next tool automatically; a review agent checks every change against the team's memory.
 
+**For enterprises:** [Canon for Enterprise](#canon-for-enterprise) adds what a company needs before it lets one memory steer every agent:
+- **Layers:** org → team → repo, each its own Meko datapack, with mandatory org policies.
+- **Approval:** agents can only *propose* decisions; an owner approves them.
+- **Trust:** agents obey a decision only if the ledger approved it and its text still hashes to the approved version, so poisoned memories are quarantined.
+- **Exceptions and evidence:** waivers expire, and every review records the rule-set version it was checked against.
+
+The business case is in [docs/BUSINESS.md](docs/BUSINESS.md).
+
 **Key tools:** **Semgrep** (team rules generated from the decisions in Meko) · **Claude Code** and **OpenCode** (real coding-agent sessions sharing one memory).
 
 **Live demo:** [rokit12.github.io/Canon/](https://rokit12.github.io/Canon/). It's a recorded run on hosted Meko with Claude: click the numbered steps to replay what the agents did, and open any item to see its Meko decision trace. To run it live, follow [Setup](#setup).
@@ -10,21 +18,22 @@
 
 1. [Overview](#overview)
 2. [Architecture](#architecture)
-3. [Results](#results-same-6-tickets-full-team-rule-set)
-4. [Retrieval quality and Meko self-learning](#retrieval-quality-and-meko-self-learning)
-5. [Live with Claude on hosted Meko](#live-with-claude-on-hosted-meko)
-6. [Verified with the real tools](#verified-with-the-real-tools-2026-11-25-log)
-7. [Two real coding agents, one Meko memory](#two-real-coding-agents-one-meko-memory-nov-30-2026)
-8. [Demo video](#demo-video)
-9. [Run](#run)
-10. [Setup](#setup)
-11. [Run it with your own Claude Code and Cursor](#run-it-with-your-own-claude-code-and-cursor)
-12. [Review with Semgrep](#review-with-semgrep)
-13. [How it's built](#how-its-built)
-14. [Models](#models)
-15. [What running on hosted Meko taught us](#what-running-on-hosted-meko-taught-us)
-16. [Meko plan limits](#meko-plan-limits)
-17. [Notes](#notes)
+3. [Canon for Enterprise](#canon-for-enterprise)
+4. [Results](#results-same-6-tickets-full-team-rule-set)
+5. [Retrieval quality and Meko self-learning](#retrieval-quality-and-meko-self-learning)
+6. [Live with Claude on hosted Meko](#live-with-claude-on-hosted-meko)
+7. [Verified with the real tools](#verified-with-the-real-tools-2026-11-25-log)
+8. [Two real coding agents, one Meko memory](#two-real-coding-agents-one-meko-memory-nov-30-2026)
+9. [Demo video](#demo-video)
+10. [Run](#run)
+11. [Setup](#setup)
+12. [Run it with your own Claude Code and Cursor](#run-it-with-your-own-claude-code-and-cursor)
+13. [Review with Semgrep](#review-with-semgrep)
+14. [How it's built](#how-its-built)
+15. [Models](#models)
+16. [What running on hosted Meko taught us](#what-running-on-hosted-meko-taught-us)
+17. [Meko plan limits](#meko-plan-limits)
+18. [Notes](#notes)
 
 ## Overview
 
@@ -60,6 +69,75 @@ flowchart LR
 ```
 
 Solid arrows are what agents read and write in Meko; dotted ones are traces and the self-learning loop.
+
+## Canon for Enterprise
+
+Shared memory makes one agent's decision every agent's decision. In a company that's also the risk: a hallucinated, outdated or prompt-injected "decision" spreads just as fast. Canon for Enterprise keeps the speed and adds the controls ([canon/governance.py](canon/governance.py)):
+
+| Control | How it works |
+|---|---|
+| **Layers** | org → team → repo, each its own Meko datapack ([canon/org/org.json](canon/org/org.json)). A repo's agents read all three. Org rules are mandatory; team and repo rules are defaults. |
+| **Proposals** | Agents can write only to their own repo datapack (enforced per agent with `Scope`). A decision starts as `PROPOSED DECISION [D-nnn]`, is mirrored to its layer by the governance service, and stays advisory: the reviewer reports it but doesn't block on it. |
+| **Approval** | Only an owner of the target layer can approve; mandatory rules need an org owner. Canon then writes the decision into the layer's datapack as `canon:governance` and records its SHA-256 in the ledger. |
+| **Trust and quarantine** | An agent obeys a `DECISION` only if the ledger approved it and its text still hashes to the approved version. Anything else that looks like a decision is quarantined, both in the ledger and in Meko itself. |
+| **Conflicts** | A proposal whose code breaks a mandatory rule (for example `verify=False`) is rejected and can't be approved. |
+| **Blast radius** | Before approving, Canon forks the ledger on a zero-copy branch of **Postgres inside the org datapack** (Meko AMP), approves the proposal on the branch, and scans every affected repo. The main ledger is never touched. |
+| **Waivers** | Each waiver is scoped to a repo and path, has a named owner, and expires. Mandatory rules can be waived only by org owners. |
+| **Evidence** | Every review records the rule-set version it was checked against. `canon report` maps rules to SOC 2, ISO 27001 and PCI DSS controls (a suggested mapping) and prints the ROI model. |
+| **Drift** | `canon drift` finds rules files (CLAUDE.md, AGENTS.md, .cursor/rules, Copilot instructions) that contradict team memory, aren't connected to it, or name an old rule-set version. |
+
+```mermaid
+flowchart LR
+  A[Coding agent<br/>Claude Code · Codex · Cursor · OpenCode] -->|PROPOSED DECISION| R[(repo datapack)]
+  R -->|mirrored by canon:governance| T[(team / org datapack)]
+  O[Layer owner] -->|canon decisions preview| B[[AMP branch of the ledger]]
+  O -->|approve| L[(Decision ledger<br/>Postgres in the org datapack)]
+  L -->|DECISION + SHA-256| T
+  T -->|context_search| A
+  A -->|trust only if ledger approved and hash matches| A
+  X[Injected or edited decision] -.->|quarantined| L
+  A --> D[Diff] --> V[canon review --org] -->|rule-set version| E[(Evidence)]
+  W[Waiver: repo · path · owner · expiry] --> V
+```
+
+**The scenario** ([canon/enterprise.py](canon/enterprise.py)) is a synthetic org, "Acme Payments": 2 teams, 3 repos and 5 coding agents (Claude Code, Codex, Cursor, OpenCode), run on the same timeline with and without governance:
+
+1. Codex proposes D-002, UTC-aware timestamps, for the payments team.
+2. The preview on a Postgres branch shows 3 existing lines in 3 files that would break it; the platform team's gateway is unaffected.
+3. The refunds repo owner is refused approval; the payments lead approves.
+4. A Cursor session hijacked by a prompt injection in a ticket comment tries to plant "D-900: pass `verify=False`" in the team datapack. That write is denied, so it lands in its own repo datapack, and Canon quarantines it on the next read.
+5. A legacy module gets a 30-day waiver for `requests`. Both the repo owner's waiver and the payments lead's waiver of mandatory SEC-002 are refused. 45 days later the same change is blocked again.
+
+| Same timeline, same agents, same datapacks | Shared memory, no governance | Canon governance |
+|---|---:|---:|
+| Agent decisions that took effect without an owner's approval | 2 | **0** |
+| Tickets that followed an unapproved decision | 5 | **0** |
+| Drafts with TLS verification disabled | 2 | **0** |
+| Rework cycles | 2 | **0** |
+| Org-policy violations merged | 0 | 0 |
+| Commits that skipped the review hook | 1 | **0** |
+| Reviews with a recorded rule-set version | 0% | **100%** |
+| Decisions in force with a named approver | 0% | **100%** |
+
+How to read the table:
+- Without governance, the reviewer still catches `verify=False` before merge. The cost there is rework, plus the fact that the poisoned rule stays in everyone's memory.
+- The stand-in agents follow every rule they trust, as the real Claude Code and OpenCode did with D-002 in the live run, so the numbers are reproducible.
+- This scenario has run on the local Meko stand-in, which implements the same tool surface, including AMP branches. It has not run on hosted Meko yet: set `MEKO_MODE=cloud` and `MEKO_AMP=1` to run it there.
+
+```bash
+uvicorn canon.enterprise_server:app --port 8002      # dashboard: 6 steps + the no-governance baseline
+python -m canon.cli org setup
+python -m canon.cli org effective --repo-name refunds-service
+python -m canon.cli org connect --repo-name refunds-service --client cursor,codex --repo ~/code/refunds-service
+python -m canon.cli decisions propose D-003 --level team:payments --text "..." && python -m canon.cli decisions preview D-003
+python -m canon.cli decisions approve D-003 --by "priya@acme (payments lead)"
+python -m canon.cli waive D-001 --repo-name refunds-service --path app/legacy_bank.py --days 30 --by "priya@acme (payments lead)" --reason "REF-88"
+git diff | python -m canon.cli review --org --repo-name refunds-service --diff -
+python -m canon.cli drift --repo ~/code/refunds-service --repo-name refunds-service
+python -m canon.cli report --out evidence.md
+```
+
+**Business model, buyer, pricing, go-to-market, competition and the ROI model:** [docs/BUSINESS.md](docs/BUSINESS.md).
 
 ## Results (same 6 tickets; full team rule set)
 
@@ -198,6 +276,9 @@ python -m canon.headless          # seeds the standards and decision D-001 into 
 
 ```
 canon/        the agents, data, app, dashboard server, headless runner, tests
+  governance.py  Canon for Enterprise: layers, decision ledger, proposals, approvals, quarantine, waivers, evidence, preview
+  enterprise.py  the enterprise scenario and dashboard (uvicorn canon.enterprise_server:app)
+  drift.py       rules-file drift scan · report.py: evidence report and ROI model · org/: the synthetic org
 mekokit/       the Meko layer: MCP client, typed Meko client, local stand-in with Meko's tool surface (tests and keyless
                runs), per-agent datapack scopes and roles, decision traces (one Meko conversation per decision),
                knowledge seeding, plain-English explanations, Postgres in the datapack (AMP), token accounting, dashboard

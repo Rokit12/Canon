@@ -78,9 +78,10 @@ def main() -> None:
     ap.add_argument("--record-action", action="append", default=["*"],
                     help="item actions to run and save on the last frame ('*' = every action that doesn't teach the agents)")
     ap.add_argument("--repo", default="")
+    ap.add_argument("--module", default="", help="module with build(), if not <app>.app (e.g. canon.enterprise)")
     a = ap.parse_args()
 
-    mod = importlib.import_module(f"{a.app}.app")
+    mod = importlib.import_module(a.module or f"{a.app}.app")
     core = mod.build()
     core.reset(); core.tracer.reset()
     c = TestClient(make_app(core))
