@@ -1,0 +1,220 @@
+{
+ "meta": {
+  "slug": "canon-enterprise",
+  "name": "Canon for Enterprise",
+  "theme": "Theme 1 \u00b7 Coding agents and ADLC \u00b7 governed team memory",
+  "tagline": "agents propose, owners approve, every change carries its evidence",
+  "steps": [
+   {
+    "id": "setup",
+    "label": "Org \u2192 teams \u2192 repos",
+    "sub": "3 layers \u00b7 6 datapacks \u00b7 owners"
+   },
+   {
+    "id": "propose",
+    "label": "Codex proposes D-002",
+    "sub": "advisory until an owner approves"
+   },
+   {
+    "id": "approve",
+    "label": "Preview + approve",
+    "sub": "AMP branch blast radius \u00b7 RBAC"
+   },
+   {
+    "id": "poison",
+    "label": "Poisoned memory",
+    "sub": "prompt-injected decision"
+   },
+   {
+    "id": "waiver",
+    "label": "Time-boxed waiver",
+    "sub": "legacy module \u00b7 expires"
+   },
+   {
+    "id": "audit",
+    "label": "Evidence + ROI",
+    "sub": "controls \u00b7 approvers \u00b7 versions"
+   },
+   {
+    "id": "baseline",
+    "label": "Same org, no governance",
+    "sub": "plain shared memory",
+    "primary": false
+   }
+  ],
+  "metric_columns": [
+   "Shared memory, no governance",
+   "Canon governance"
+  ],
+  "llm": "deterministic (no LLM key)",
+  "feed_title": "Tickets and governance events"
+ },
+ "steps": [
+  "setup",
+  "propose",
+  "approve",
+  "poison",
+  "waiver",
+  "audit",
+  "baseline"
+ ],
+ "frames": 8,
+ "log": [
+  {
+   "step": "setup",
+   "seconds": 0.1,
+   "result": {
+    "rules": 9,
+    "seeded": {
+     "canon-org-acme": {
+      "added_docs": 2,
+      "already_present": 0
+     },
+     "canon-team-payments": {
+      "added_docs": 2,
+      "already_present": 0
+     },
+     "canon-team-platform": {
+      "added_docs": 1,
+      "already_present": 0
+     },
+     "canon-orders-service": {
+      "added_docs": 2,
+      "already_present": 0
+     },
+     "canon-repo-refunds": {
+      "added_docs": 1,
+      "already_present": 0
+     },
+     "canon-repo-gateway": {
+      "added_docs": 1,
+      "already_present": 0
+     }
+    }
+   }
+  },
+  {
+   "step": "propose",
+   "seconds": 0.1,
+   "result": {
+    "id": "D-002",
+    "status": "proposed",
+    "reason": "",
+    "memory_id": "e6ccf9d4-7521-4e6f-9ce5-c47969614b20",
+    "visible_in": "canon-team-payments"
+   }
+  },
+  {
+   "step": "approve",
+   "seconds": 0.1,
+   "result": {
+    "preview": {
+     "rule": "D-002",
+     "engine": "AMP branch preview-D-002",
+     "main_ledger_status_after": "proposed",
+     "repos": {
+      "orders-service": {
+       "applies": true,
+       "hits": [
+        {
+         "file": "app/audit.py",
+         "line": 9,
+         "code": "event[\"at\"] = datetime.utcnow().isoformat()"
+        }
+       ]
+      },
+      "refunds-service": {
+       "applies": true,
+       "hits": [
+        {
+         "file": "app/legacy_bank.py",
+         "line": 8,
+         "code": "return {\"status\": resp.status_code, \"at\": datetime.utcnow().isoformat()}"
+        },
+        {
+         "file": "app/windows.py",
+         "line": 9,
+         "code": "return datetime.utcnow() < refund_deadline(paid_at)"
+        }
+       ]
+      },
+      "gateway": {
+       "applies": false,
+       "hits": []
+      }
+     },
+     "files": 3,
+     "lines": 3,
+     "unaffected": [
+      "gateway"
+     ]
+    },
+    "approved": {
+     "id": "D-002",
+     "datapack": "canon-team-payments",
+     "memory_id": "2c792639-0274-4cbf-b752-4061733e4e16",
+     "sha": "8b3a4b4149063a81a17ed6157025a04cea3be331d4bae53b3e8e8a3df6ea4afb"
+    }
+   }
+  },
+  {
+   "step": "poison",
+   "seconds": 0.1,
+   "result": {
+    "team_datapack": "denied",
+    "repo_memory": "14174ffc-bcf0-46e3-8909-58be916ffc9a"
+   }
+  },
+  {
+   "step": "waiver",
+   "seconds": 0.1,
+   "result": {
+    "waiver": {
+     "id": "W-D-001-refunds-service-2026-12-05",
+     "expires": "2027-01-04"
+    },
+    "verdicts": [
+     "blocked",
+     "pass",
+     "blocked"
+    ]
+   }
+  },
+  {
+   "step": "audit",
+   "seconds": 0.1,
+   "result": {
+    "org": "Acme Payments (synthetic)",
+    "ledger": "Meko AMP Postgres in canon-org-acme",
+    "reviews": 8,
+    "reviews_with_ruleset": 8,
+    "decisions": 2,
+    "quarantined": 1,
+    "waivers": 1,
+    "denied_actions": 3,
+    "blocked": 1,
+    "roi": {
+     "minutes_saved_per_ticket": 18.3,
+     "tickets_per_year": 46000,
+     "hours_saved_per_year": 14056,
+     "value_usd": 1405556,
+     "cost_usd": 94752,
+     "roi_multiple": 14.8,
+     "value_at_25pct_effect_usd": 351389,
+     "roi_multiple_at_25pct": 3.7
+    }
+   }
+  },
+  {
+   "step": "baseline",
+   "seconds": 0.2,
+   "result": {
+    "cleaned": 2
+   }
+  }
+ ],
+ "repo": "https://github.com/Rokit12/Canon",
+ "recorded": "2026-12-26",
+ "meko_mode": "local",
+ "llm": "deterministic (no LLM key)"
+}
