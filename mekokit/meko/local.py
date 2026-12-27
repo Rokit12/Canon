@@ -157,6 +157,18 @@ class LocalMekoServer:
         self.db.commit()
         return {"datapack_id": dp, "name": name}
 
+    def t_datapack_share(self, datapack_id: str, email: str, role: str, conversation_id: str = "", **_: Any) -> dict:
+        """Hosted Meko invites one person per call; the invite grants nothing until accepted."""
+        role = {"member": "contributor"}.get(role, role)
+        if role not in ("viewer", "contributor", "maintainer"):
+            return {"error": "invalid_role", "detail": role}
+        if not self.db.execute("SELECT 1 FROM datapacks WHERE id=?", (datapack_id,)).fetchone():
+            return {"error": "not_found", "detail": "datapack"}
+        self.db.execute("CREATE TABLE IF NOT EXISTS shares(datapack TEXT, email TEXT, role TEXT, PRIMARY KEY(datapack, email))")
+        self.db.execute("INSERT OR REPLACE INTO shares VALUES(?,?,?)", (datapack_id, email, role))
+        self.db.commit()
+        return {"status": "invited", "datapack_id": datapack_id, "email": email, "role": role}
+
     def t_datapack_list(self, conversation_id: str = "", **_: Any) -> list:
         return [{"datapack_id": r["id"], "datapack_name": r["name"]}
                 for r in self.db.execute("SELECT id, name FROM datapacks ORDER BY created")]

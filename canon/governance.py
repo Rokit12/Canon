@@ -63,8 +63,21 @@ def sha(text: str) -> str:
     return hashlib.sha256(text.strip().encode()).hexdigest()
 
 
-def load_org(path: Path | None = None) -> dict:
-    return json.loads((path or ORG / "org.json").read_text())
+def org_path(name: str | None = None) -> Path:
+    """CANON_ORG picks the org: a path to a JSON file, or a profile name in canon/org/ (e.g. defense-pqc)."""
+    import os
+    name = name or os.environ.get("CANON_ORG", "") or "org"
+    p = Path(name)
+    return p if p.suffix == ".json" and p.exists() else ORG / f"{name.removesuffix('.json')}.json"
+
+
+def load_org(path: Path | str | None = None) -> dict:
+    return json.loads(org_path(str(path) if path else None).read_text())
+
+
+def rule_def(org: dict, rid: str) -> dict:
+    """A rule's definition: Canon's built-ins, or one the org defines in its JSON (title, check regex, hint)."""
+    return {**ALL_RULES.get(rid, {}), **org.get("defs", {}).get(rid, {})}
 
 
 def decision_text(rid: str, body: str) -> str:
@@ -139,10 +152,11 @@ class Governance:
                     self.db.execute("INSERT INTO assign VALUES(?,?,?)", (rid, level, enforcement))
                 if self.rule(rid):
                     continue
-                self.db.execute("INSERT INTO rules(id,title,level,enforcement,kind,status,decided_by,decided_at,datapack) "
-                                "VALUES(?,?,?,?,?,?,?,?,?)",
-                                (rid, ALL_RULES[rid]["title"], level, enforcement, "standard", "approved",
-                                 cfg["owners"][0], self.today, cfg["datapack"]))
+                d = rule_def(self.org, rid)
+                self.db.execute("INSERT INTO rules(id,title,level,enforcement,kind,status,decided_by,decided_at,datapack,pattern) "
+                                "VALUES(?,?,?,?,?,?,?,?,?,?)",
+                                (rid, d["title"], level, enforcement, "standard", "approved",
+                                 cfg["owners"][0], self.today, cfg["datapack"], d["check"] if rid not in ALL_RULES else None))
                 n += 1
         self.event("canon", "install org", self.org["org"], {"rules": n})
         return n
@@ -252,7 +266,7 @@ class Governance:
         mid = self.meko.memory_add(text, self.meko.read_id(), GOV_AGENT, dp, {"kind": "decision", "rule": rid, "level": level})
         self.db.execute("INSERT INTO rules(id,title,level,enforcement,kind,status,text,proposed_by,proposed_at,decided_by,decided_at,"
                         "memory_id,datapack,sha) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                        (rid, ALL_RULES[rid]["title"], level, "default", "decision", "approved", body, origin, self.today,
+                        (rid, rule_def(self.org, rid)["title"], level, "default", "decision", "approved", body, origin, self.today,
                          who, self.today, mid, dp, sha(text)))
         self.event(who, "import decision", rid, {"origin": origin, "level": level})
         return {"id": rid, "memory_id": mid}
@@ -378,6 +392,52 @@ class Governance:
                 "files": sum(len({h["file"] for h in v["hits"]}) for v in affected.values()),
                 "lines": sum(len(v["hits"]) for v in affected.values()),
                 "unaffected": [k for k, v in res.items() if not v["applies"]]}
+
+    # -- server-side roles in Meko (datapack sharing: viewer < contributor < maintainer) -------------
+    def share_plan(self) -> list[dict]:
+        """Who gets which Meko role on which datapack, so Meko itself enforces what `Scope` enforces client-side.
+
+        Each coding agent runs under its own Meko account (org.json "principals"): viewer on the org and team
+        datapacks (read the knowledge base, can't write), contributor on its own repo datapack (proposals).
+        Layer owners and the governance service get maintainer (promote, write the knowledge base)."""
+        pr = self.org.get("principals", {})
+        plan: dict[tuple[str, str], str] = {}
+        rank = {"viewer": 0, "contributor": 1, "maintainer": 2}
+
+        def grant(email: str, dp: str, role: str, why: str) -> None:
+            k = (email, dp)
+            if k not in plan or rank[role] > rank[plan[k][0]]:
+                plan[k] = (role, why)
+        for repo, clients in self.org.get("agents", {}).items():
+            for c in clients:
+                email = pr.get("agents", {}).get(f"{c}:{repo}")
+                if not email:
+                    continue
+                for i, dp in enumerate(self.datapacks(repo)):
+                    grant(email, dp, "contributor" if i == 2 else "viewer", f"agent {c}:{repo}")
+        for level, cfg in self.layers.items():
+            for o in cfg["owners"]:
+                email = pr.get("people", {}).get(o)
+                if email:
+                    for dp in ([cfg["datapack"]] if not level.startswith("team:") else
+                               [cfg["datapack"]] + [self.layers[f"repo:{r}"]["datapack"] for r in self.repos_under(level)]):
+                        grant(email, dp, "maintainer", f"owner of {level}")
+        if pr.get("governance"):
+            for cfg in self.layers.values():
+                grant(pr["governance"], cfg["datapack"], "maintainer", "canon:governance service")
+        return [{"email": e, "datapack": dp, "role": r, "why": w} for (e, dp), (r, w) in sorted(plan.items(), key=lambda x: (x[0][1], x[0][0]))]
+
+    def apply_share_plan(self, plan: list[dict] | None = None) -> list[dict]:
+        """Invite each principal with Meko's datapack_share (one person per call, as Meko requires)."""
+        out = []
+        for row in plan or self.share_plan():
+            try:
+                r = self.meko.call("datapack_share", datapack_id=self.meko.dp(row["datapack"]), email=row["email"], role=row["role"])
+                out.append({**row, "result": "invited", "detail": r})
+            except Exception as e:  # noqa: BLE001 - reported per row
+                out.append({**row, "result": "error", "detail": str(e)})
+            self.event("canon", "share", row["datapack"], {"email": row["email"], "role": row["role"], "result": out[-1]["result"]})
+        return out
 
     # -- what a governed coding agent is told (written into CLAUDE.md / AGENTS.md / .cursor/rules) ----
     def agent_instructions(self, client: str, repo: str) -> str:

@@ -10,6 +10,8 @@
 
 The business case is in [docs/BUSINESS.md](docs/BUSINESS.md).
 
+**For defense and post-quantum migration:** the [defense profile](#defense-and-post-quantum-cryptography) turns NSA's CNSA 2.0 and NIST's post-quantum standards (FIPS 203/204/205, NIST IR 8547) into mandatory org rules that every coding agent follows. It adds `canon cbom`, a CycloneDX cryptographic inventory, and an offline mode for air-gapped networks.
+
 **Key tools:** **Semgrep** (team rules generated from the decisions in Meko) · **Claude Code** and **OpenCode** (real coding-agent sessions sharing one memory).
 
 **Live demo:** [rokit12.github.io/Canon/](https://rokit12.github.io/Canon/). It's a recorded run on hosted Meko with Claude: click the numbered steps to replay what the agents did, and open any item to see its Meko decision trace. To run it live, follow [Setup](#setup).
@@ -19,21 +21,23 @@ The business case is in [docs/BUSINESS.md](docs/BUSINESS.md).
 1. [Overview](#overview)
 2. [Architecture](#architecture)
 3. [Canon for Enterprise](#canon-for-enterprise)
-4. [Results](#results-same-6-tickets-full-team-rule-set)
-5. [Retrieval quality and Meko self-learning](#retrieval-quality-and-meko-self-learning)
-6. [Live with Claude on hosted Meko](#live-with-claude-on-hosted-meko)
-7. [Verified with the real tools](#verified-with-the-real-tools-2026-11-25-log)
-8. [Two real coding agents, one Meko memory](#two-real-coding-agents-one-meko-memory-nov-30-2026)
-9. [Demo video](#demo-video)
-10. [Run](#run)
-11. [Setup](#setup)
-12. [Run it with your own Claude Code and Cursor](#run-it-with-your-own-claude-code-and-cursor)
-13. [Review with Semgrep](#review-with-semgrep)
-14. [How it's built](#how-its-built)
-15. [Models](#models)
-16. [What running on hosted Meko taught us](#what-running-on-hosted-meko-taught-us)
-17. [Meko plan limits](#meko-plan-limits)
-18. [Notes](#notes)
+4. [Defense and post-quantum cryptography](#defense-and-post-quantum-cryptography)
+5. [Results](#results-same-6-tickets-full-team-rule-set)
+6. [Retrieval quality and Meko self-learning](#retrieval-quality-and-meko-self-learning)
+7. [Live with Claude on hosted Meko](#live-with-claude-on-hosted-meko)
+8. [Verified with the real tools](#verified-with-the-real-tools-2026-11-25-log)
+9. [Two real coding agents, one Meko memory](#two-real-coding-agents-one-meko-memory-nov-30-2026)
+10. [Demo video](#demo-video)
+11. [Run](#run)
+12. [Setup](#setup)
+13. [Run it with your own Claude Code and Cursor](#run-it-with-your-own-claude-code-and-cursor)
+14. [Review with Semgrep](#review-with-semgrep)
+15. [How it's built](#how-its-built)
+16. [Models](#models)
+17. [What running on hosted Meko taught us](#what-running-on-hosted-meko-taught-us)
+18. [Known limits](#known-limits)
+19. [Meko plan limits](#meko-plan-limits)
+20. [Notes](#notes)
 
 ## Overview
 
@@ -138,6 +142,48 @@ python -m canon.cli report --out evidence.md
 ```
 
 **Business model, buyer, pricing, go-to-market, competition and the ROI model:** [docs/BUSINESS.md](docs/BUSINESS.md).
+
+## Defense and post-quantum cryptography
+
+Defense and federal software teams have a migration deadline built into their coding rules:
+- **CNSA 2.0** requires ML-KEM-1024 for key establishment and ML-DSA-87 for signatures on national security systems.
+- **NIST IR 8547** (final, October 27, 2026) deprecates every quantum-vulnerable public-key algorithm after 2030 and disallows it after 2035. That covers RSA, ECDSA, ECDH, EdDSA and Diffie-Hellman.
+- **NSM-10 and OMB guidance** require an inventory of quantum-vulnerable cryptography.
+
+Coding agents trained on a decade of RSA and ECDH examples will keep writing them unless every agent is held to the program's rules. The defense profile ([canon/org/defense-pqc.json](canon/org/defense-pqc.json)) does that with the same governance as Canon for Enterprise:
+
+| Rule (org-wide, mandatory) | What the reviewer blocks |
+|---|---|
+| PQC-001 No quantum-vulnerable public-key crypto in new code | `rsa.generate_private_key`, `ec.generate_private_key`, `ec.ECDH(`, X25519/Ed25519 keys, DH/DSA, `PKCS1v15` |
+| PQC-002 Key establishment uses ML-KEM-1024 (FIPS 203) | ML-KEM-512/768, Kyber512/768 |
+| PQC-003 Signatures use ML-DSA-87 (FIPS 204); LMS/XMSS for firmware (SP 800-208) | ML-DSA-44/65, Dilithium2/3 |
+| PQC-004 AES-256 and SHA-384/512 | MD5, SHA-1, AES-128, ECB mode |
+| PQC-010 (comms team) TLS 1.3 only | TLS 1.2 minimums |
+| FW-001 (firmware team) verify before install | `skip_signature_check=True` |
+
+- **Who decides.** Only the ISSM or the cryptography lead (org owners) can change or waive these rules. A team lead asking for an RSA waiver is refused. An approved interoperability waiver (say, a coalition partner still on RSA-3072) is scoped to one file and expires.
+- **Rules come from the profile.** The org JSON defines each rule's title, check and drift patterns, so a program can add its own rules without changing Canon's code.
+- **`canon cbom --repo <path> [--out cbom.json]`** inventories cryptography in Python, Go, Java, C/C++, Rust, TypeScript and config files. For every algorithm it records each place it occurs, whether a quantum computer breaks it, whether it meets CNSA 2.0, what replaces it, and its NIST status. The output is CycloneDX 1.6-style JSON with `cryptographic-asset` components. On the sample program it finds 3 quantum-vulnerable uses (RSA, ECDSA, X25519), plus ML-KEM-768 and SHA-1 below CNSA 2.0 level. The command exits non-zero when quantum-vulnerable crypto is present, so it can gate CI.
+- **Before approving a new crypto rule** (for example "drop X25519 even in hybrid mode"), `canon decisions preview` approves it on a branch of the Postgres ledger and lists every file in every repo it would break.
+- **Offline mode for air-gapped or classified networks** (`"offline": true` in the profile, or `CANON_OFFLINE=1`). Canon refuses to start if Meko or the model points at a public service. Use the local stand-in or a self-hosted Meko (Apache-2.0) on a private host, and either deterministic agents or a model served inside the enclave.
+- **Server-side roles.** `canon org share-plan --apply` gives each agent account Meko's `viewer` role on the program and team datapacks and `contributor` on its own repo datapack, so Meko itself enforces who can write.
+- **Evidence.** It maps rules to CNSA 2.0, FIPS 203/204, SP 800-208 and SP 800-53 SC-13/CM-3. This is a suggested mapping; confirm it with your assessor.
+
+```bash
+export CANON_ORG=defense-pqc MEKO_MODE=local          # offline: local stand-in, no model
+python -m canon.cli org setup
+python -m canon.cli cbom --repo ~/code/secure-messaging --out cbom.json
+git diff | python -m canon.cli review --org --repo-name secure-messaging --diff -
+python -m canon.cli waive PQC-001 --repo-name logistics-api --path app/tokens.py --days 180 --by "issm@program (ISSM)" --reason "coalition partner on RSA-3072"
+python -m canon.cli drift --repo ~/code/secure-messaging --repo-name secure-messaging
+python -m canon.cli report --out evidence.md
+```
+
+**What it is not.**
+- Canon implements no cryptography: it governs what code is allowed to use. It is not FIPS 140-3 validated, has no authority to operate (ATO), and should not hold classified data outside an accredited system.
+- The CBOM is a static scan of what code names, not of keys negotiated at runtime.
+- The profile covers post-quantum cryptography in software. Quantum key distribution hardware is out of scope.
+- Tests: [canon/test_defense.py](canon/test_defense.py).
 
 ## Results (same 6 tickets; full team rule set)
 
@@ -278,7 +324,8 @@ python -m canon.headless          # seeds the standards and decision D-001 into 
 canon/        the agents, data, app, dashboard server, headless runner, tests
   governance.py  Canon for Enterprise: layers, decision ledger, proposals, approvals, quarantine, waivers, evidence, preview
   enterprise.py  the enterprise scenario and dashboard (uvicorn canon.enterprise_server:app)
-  drift.py       rules-file drift scan · report.py: evidence report and ROI model · org/: the synthetic org
+  drift.py       rules-file drift scan · report.py: evidence report and ROI model · org/: the synthetic orgs
+  cbom.py        cryptographic inventory (CycloneDX 1.6 CBOM) for post-quantum migration · org/defense-pqc.json: CNSA 2.0 profile
 mekokit/       the Meko layer: MCP client, typed Meko client, local stand-in with Meko's tool surface (tests and keyless
                runs), per-agent datapack scopes and roles, decision traces (one Meko conversation per decision),
                knowledge seeding, plain-English explanations, Postgres in the datapack (AMP), token accounting, dashboard
@@ -308,6 +355,17 @@ All of these are handled in `mekokit` and pinned by tests against the local stan
 8. **Each API key is rate-limited.** Eight apps running at once got `PAT_RATE_LIMITED` ("retry after 60s"). The client now waits the time Meko asks for and retries.
 9. **`context_search` only searches the current conversation.** Its conversation bucket came back empty for earlier sessions that were stored in the same datapack. Recalling past conversations now lists the datapack's conversations and reads them (`recall_conversations`). Meko does extract memories from those turns automatically, and memory search finds them.
 10. **Long write runs meet gateway errors.** Writing about 3,600 customer-memory updates hit a `502 Bad Gateway` once and a dropped connection once. The client now retries those for calls that are safe to repeat (searches, reads, updates), but not for adds, where a retry could create a duplicate.
+
+## Known limits
+
+| Limit | Status |
+|---|---|
+| Cursor's session is a replay: its CLI can run headless, but this build had no Cursor account key | Open: needs a Cursor key. Everything else in the Cursor path is in place. |
+| Per-agent permissions in Meko itself | **Fixed in code:** `canon org share-plan --apply` gives each agent account `viewer` or `contributor` per datapack through Meko's datapack sharing, which Meko Standard offers. Each agent needs its own Meko account and must accept its invite. Not yet applied on hosted Meko. |
+| OpenCode's branch still listed tenacity in its committed requirements | **Fixed in tooling:** `scripts/isolated_branch.sh` removes every mention of a decision from the branch and refuses to continue if `git grep` still finds one. The live run needs to be repeated with it. |
+| Live results come from one run of 6 tickets | **Fixed in tooling:** `python -m canon.headless --runs N` repeats the timeline and reports mean, minimum and maximum. Live repeats need the Meko and Anthropic keys. |
+| Enterprise and defense scenarios ran only on the local stand-in, with deterministic agents | **Partly fixed:** agents now use Claude when `ANTHROPIC_API_KEY` is set. The hosted run needs the keys. |
+| Pricing and the ROI model | Hypotheses, to be validated in pilots. |
 
 ## Meko plan limits
 

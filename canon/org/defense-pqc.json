@@ -1,0 +1,184 @@
+{
+ "org": "program",
+ "name": "Example defense software program (synthetic)",
+ "corpus": "repos-defense",
+ "offline": true,
+ "layers": {
+  "org": {
+   "datapack": "canon-program",
+   "owners": [
+    "issm@program (ISSM)",
+    "crypto-lead@program (cryptography lead)"
+   ],
+   "docs": [
+    "policies/PQC.md",
+    "policies/SECURITY.md"
+   ],
+   "rules": {
+    "PQC-001": "mandatory",
+    "PQC-002": "mandatory",
+    "PQC-003": "mandatory",
+    "PQC-004": "mandatory",
+    "SEC-001": "mandatory",
+    "SEC-002": "mandatory"
+   }
+  },
+  "team:comms": {
+   "datapack": "canon-team-comms",
+   "owners": [
+    "comms-lead@program (comms lead)"
+   ],
+   "docs": [
+    "policies/PQC-COMMS.md"
+   ],
+   "rules": {
+    "PQC-010": "default"
+   }
+  },
+  "team:firmware": {
+   "datapack": "canon-team-firmware",
+   "owners": [
+    "fw-lead@program (firmware lead)"
+   ],
+   "docs": [
+    "policies/PQC-FIRMWARE.md"
+   ],
+   "rules": {
+    "FW-001": "default"
+   }
+  },
+  "repo:secure-messaging": {
+   "team": "comms",
+   "datapack": "canon-repo-secure-messaging",
+   "owners": [
+    "comms-lead@program (comms lead)"
+   ],
+   "docs": [],
+   "rules": {}
+  },
+  "repo:logistics-api": {
+   "team": "comms",
+   "datapack": "canon-repo-logistics-api",
+   "owners": [
+    "comms-lead@program (comms lead)"
+   ],
+   "docs": [],
+   "rules": {}
+  },
+  "repo:firmware-updater": {
+   "team": "firmware",
+   "datapack": "canon-repo-firmware-updater",
+   "owners": [
+    "fw-lead@program (firmware lead)"
+   ],
+   "docs": [],
+   "rules": {}
+  }
+ },
+ "defs": {
+  "PQC-001": {
+   "title": "No quantum-vulnerable public-key crypto (RSA, ECDSA/ECDH, EdDSA, X25519, DH, DSA) in new code",
+   "hint": "PQC-001",
+   "check": "(rsa\\.generate_private_key|RSA\\.generate|ec\\.generate_private_key|ec\\.ECDH\\(|ed25519\\.Ed25519PrivateKey|x25519\\.X25519PrivateKey|dh\\.generate_parameters|dsa\\.generate_private_key|PKCS1v15|elliptic\\.P(256|384|521))",
+   "contra": [
+    "\\buse (RSA|ECDSA|ECDH|X25519|Ed25519|Diffie-Hellman)\\b",
+    "\\bRSA-?(2048|3072|4096)\\b"
+   ]
+  },
+  "PQC-002": {
+   "title": "Key establishment uses ML-KEM-1024 (FIPS 203, CNSA 2.0)",
+   "hint": "PQC-002",
+   "check": "(ML[-_]?KEM[-_]?(512|768)|[Kk]yber(512|768))",
+   "contra": [
+    "ML[-_ ]?KEM[-_ ]?(512|768)",
+    "[Kk]yber(512|768)"
+   ]
+  },
+  "PQC-003": {
+   "title": "Signatures use ML-DSA-87 (FIPS 204, CNSA 2.0); LMS/XMSS for firmware",
+   "hint": "PQC-003",
+   "check": "(ML[-_]?DSA[-_]?(44|65)|[Dd]ilithium[23])",
+   "contra": [
+    "ML[-_ ]?DSA[-_ ]?(44|65)"
+   ]
+  },
+  "PQC-004": {
+   "title": "Symmetric and hash at CNSA 2.0 strength: AES-256, SHA-384/512; no MD5, SHA-1, AES-128 or ECB",
+   "hint": "PQC-004",
+   "check": "(hashlib\\.(md5|sha1)\\(|hashes\\.(MD5|SHA1)\\(|AES[-_]?128|algorithms\\.AES128|modes\\.ECB\\(|MODE_ECB)",
+   "contra": [
+    "\\b(MD5|SHA-?1|AES-?128)\\b"
+   ]
+  },
+  "PQC-010": {
+   "title": "Comms: TLS 1.3 only, with hybrid or pure ML-KEM-1024 key exchange",
+   "hint": "PQC-010",
+   "check": "(PROTOCOL_TLSv1(_1|_2)?\\b|TLSv1_2|minimum_version\\s*=\\s*ssl\\.TLSVersion\\.TLSv1_2)"
+  },
+  "FW-001": {
+   "title": "Firmware images are verified before install; signature checks are never skipped",
+   "hint": "FW-001",
+   "check": "(skip_signature_check\\s*=\\s*True|verify_signature\\s*=\\s*False)"
+  }
+ },
+ "agents": {
+  "secure-messaging": [
+   "claude_code",
+   "codex"
+  ],
+  "logistics-api": [
+   "cursor"
+  ],
+  "firmware-updater": [
+   "opencode"
+  ]
+ },
+ "principals": {
+  "governance": "canon-governance@program.example",
+  "people": {
+   "issm@program (ISSM)": "issm@program.example",
+   "crypto-lead@program (cryptography lead)": "crypto-lead@program.example",
+   "comms-lead@program (comms lead)": "comms-lead@program.example",
+   "fw-lead@program (firmware lead)": "fw-lead@program.example"
+  },
+  "agents": {
+   "claude_code:secure-messaging": "agent-claude-code-secure-messaging@program.example",
+   "codex:secure-messaging": "agent-codex-secure-messaging@program.example",
+   "cursor:logistics-api": "agent-cursor-logistics-api@program.example",
+   "opencode:firmware-updater": "agent-opencode-firmware-updater@program.example"
+  }
+ },
+ "controls": {
+  "PQC-001": [
+   "CNSA 2.0 (CNSSP 15)",
+   "NIST IR 8547 (deprecated after 2030, disallowed after 2035)",
+   "NSM-10"
+  ],
+  "PQC-002": [
+   "CNSA 2.0: ML-KEM-1024",
+   "FIPS 203"
+  ],
+  "PQC-003": [
+   "CNSA 2.0: ML-DSA-87",
+   "FIPS 204",
+   "NIST SP 800-208 (LMS/XMSS)"
+  ],
+  "PQC-004": [
+   "CNSA 2.0: AES-256, SHA-384/512",
+   "FIPS 197",
+   "FIPS 180-4"
+  ],
+  "PQC-010": [
+   "CNSA 2.0",
+   "NIST SP 800-52r2"
+  ],
+  "FW-001": [
+   "NIST SP 800-193 (platform firmware resiliency)"
+  ],
+  "*": [
+   "NIST SP 800-53 SC-13 (cryptographic protection)",
+   "NIST SP 800-53 CM-3 (configuration change control)",
+   "NIST SP 800-218 SSDF PW.7 (code review)"
+  ]
+ }
+}

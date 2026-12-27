@@ -64,10 +64,20 @@ pip install -r requirements.txt && cp .env.example .env   # add MEKO_API_KEY, AN
 uvicorn canon.server:app --port 8000                      # or: python -m canon.headless
 ```
 
+## Defense and post-quantum cryptography
+The defense profile (`CANON_ORG=defense-pqc`) turns CNSA 2.0 and NIST's post-quantum standards (FIPS 203/204, NIST IR 8547: RSA/ECC deprecated after 2030, disallowed after 2035) into mandatory org rules for every coding agent:
+- **Rules:** ML-KEM-1024, ML-DSA-87, LMS/XMSS for firmware, AES-256 and SHA-384/512.
+- **Waivers:** only the ISSM can waive these rules, and waivers expire.
+- **Inventory:** `canon cbom` writes a CycloneDX 1.6 cryptographic inventory of quantum-vulnerable crypto, as NSM-10 asks for.
+- **Offline mode:** for air-gapped networks, Canon refuses public Meko or model endpoints.
+- **Server-side roles:** Meko roles per agent account.
+
+Canon implements no cryptography and isn't FIPS 140-3 validated; it governs what code may use.
+
 ## Known limits
 - Cursor's session is a replay: its CLI can run headless, but this build had no Cursor account key.
-- Per-agent permissions inside Meko need the Pro tier; on Standard, separation is per datapack.
-- OpenCode's branch already had tenacity in its committed files, so D-002 may not have been its only clue.
-- Live results come from one run of 6 tickets.
-- The enterprise scenario has run on the local Meko stand-in (same tool surface, including AMP branches), not yet on hosted Meko; its agents are deterministic stand-ins.
+- Per-agent Meko permissions are now generated and applied with `canon org share-plan --apply`, using viewer and contributor roles through Meko datapack sharing. They have not been applied on hosted Meko yet, and each agent needs its own Meko account.
+- OpenCode's branch still listed tenacity in its committed files. `scripts/isolated_branch.sh` now guarantees a clean branch, and the live run is to be repeated with it.
+- Live results come from one run of 6 tickets. `python -m canon.headless --runs N` now reports mean and range; live repeats are pending.
+- The enterprise and defense scenarios have run on the local Meko stand-in. Their agents use Claude when a key is set; the hosted run is pending.
 - Pricing and the ROI model are hypotheses to validate in pilots.

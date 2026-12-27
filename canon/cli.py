@@ -16,6 +16,7 @@ Canon for Enterprise (org → team → repo, governed decisions):
   python -m canon.cli report [--out evidence.md]          # evidence report + ROI model
 """
 import argparse
+import json
 import sys
 
 from .app import DP, build
@@ -42,7 +43,8 @@ def main() -> None:
     h = sub.add_parser("install-hook", help="block commits that violate team standards/decisions")
     h.add_argument("--repo", default=".")
     o = sub.add_parser("org", help="Canon for Enterprise: org setup, effective rules, governed connect")
-    o.add_argument("what", choices=["setup", "effective", "connect"])
+    o.add_argument("what", choices=["setup", "effective", "connect", "share-plan"])
+    o.add_argument("--apply", action="store_true", help="with share-plan: send the Meko invites (one per person per datapack)")
     o.add_argument("--repo-name")
     o.add_argument("--repo", default=".")
     o.add_argument("--client", default="claude-code")
@@ -64,9 +66,20 @@ def main() -> None:
     dr = sub.add_parser("drift", help="find rules files that contradict team memory or aren't connected to it")
     dr.add_argument("--repo", default=".")
     dr.add_argument("--repo-name")
+    cb = sub.add_parser("cbom", help="cryptographic inventory for post-quantum migration (CycloneDX 1.6-style)")
+    cb.add_argument("--repo", default=".")
+    cb.add_argument("--out", default="", help="write the CycloneDX JSON here")
     rp = sub.add_parser("report", help="evidence report (controls, approvers, rule-set versions) and ROI model")
     rp.add_argument("--out", default="")
     a = p.parse_args()
+    if a.cmd == "cbom":
+        from .cbom import report as cbom_report, scan as cbom_scan, to_cyclonedx
+        res = cbom_scan(a.repo)
+        print(cbom_report(res))
+        if a.out:
+            open(a.out, "w").write(json.dumps(to_cyclonedx(res), indent=1))
+            print("wrote", a.out)
+        sys.exit(1 if res["summary"]["quantum_vulnerable"] else 0)
     if a.cmd in ("org", "decisions", "waive", "drift", "report") or (a.cmd == "review" and a.org):
         return enterprise(a)
     if a.cmd == "connect":
@@ -112,6 +125,15 @@ def enterprise(a) -> None:
         if a.cmd == "org":
             if a.what == "setup":
                 print(_json.dumps(app.do_setup({}), indent=1))
+            elif a.what == "share-plan":
+                plan = gov.share_plan()
+                for r in plan:
+                    print(f"{r['role']:<12} {r['datapack']:<30} {r['email']:<50} {r['why']}")
+                if a.apply:
+                    for r in gov.apply_share_plan(plan):
+                        print(f"{r['result']:<8} {r['email']} → {r['datapack']} ({r['role']}) {'' if r['result'] == 'invited' else r['detail']}")
+                else:
+                    print(f"{len(plan)} grant(s). Add --apply to send the Meko invites (each person must accept).")
             elif a.what == "effective":
                 for rid, r in sorted(gov.effective(a.repo_name).items()):
                     w = f"  waived until {r['waiver']['expires']}" if r["waiver"] else ""
@@ -142,13 +164,14 @@ def enterprise(a) -> None:
                 print("rejected", a.id)
             else:
                 from .governance import ORG
-                print(_json.dumps(gov.preview(a.id, ORG / "repos", app.amp.fork(f"preview-{a.id}") if app.amp else None), indent=1))
+                print(_json.dumps(gov.preview(a.id, ORG / app.org.get("corpus", "repos"), app.amp.fork(f"preview-{a.id}") if app.amp else None), indent=1))
         elif a.cmd == "waive":
             print(gov.waive(a.rule, a.repo_name, a.by, a.reason, a.days, a.path))
         elif a.cmd == "drift":
             from .drift import scan
             rules = set(gov.effective(a.repo_name)) if a.repo_name else None
-            found = scan(a.repo, rules, gov.version(a.repo_name) if a.repo_name else None)
+            extra = {rid: d["contra"] for rid, d in app.org.get("defs", {}).items() if d.get("contra")}
+            found = scan(a.repo, rules, gov.version(a.repo_name) if a.repo_name else None, extra)
             for f in found:
                 print(f"{f['kind']:<13} {f['file']}:{f['line']}  {f['rule']}  {f['text']}")
             print(f"{len(found)} finding(s)")

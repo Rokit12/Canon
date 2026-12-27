@@ -94,6 +94,29 @@ def generate(t: dict, known: set[str], follows: set[str], author: str) -> str:
                       *body, "    return {\"ok\": True}", ""])
 
 
+PUBLIC_HOSTS = ("mekodata.ai", "anthropic.com", "openai.com", "googleapis.com")
+
+
+def offline_problems(settings, org: dict) -> list[str]:
+    """For air-gapped or classified-network deployments (org "offline": true, or CANON_OFFLINE=1): nothing may
+    leave the enclave. Meko must be the local stand-in or a self-hosted Meko (Apache-2.0) on a private host,
+    and the model, if any, must be served inside the enclave (ANTHROPIC_BASE_URL on a private host)."""
+    import os
+    from urllib.parse import urlparse
+    if not (org.get("offline") or os.environ.get("CANON_OFFLINE") == "1"):
+        return []
+    out = []
+    host = urlparse(settings.meko_url).hostname or ""
+    if settings.meko_mode == "cloud" and (not host or any(host.endswith(h) for h in PUBLIC_HOSTS)):
+        out.append(f"Meko points at a public service ({host}); use MEKO_MODE=local or MEKO_URL of a self-hosted Meko")
+    if settings.anthropic_api_key:
+        llm = urlparse(os.environ.get("ANTHROPIC_BASE_URL", "https://api.anthropic.com")).hostname or ""
+        if any(llm.endswith(h) for h in PUBLIC_HOSTS):
+            out.append(f"the model endpoint is public ({llm}); unset ANTHROPIC_API_KEY (deterministic agents) "
+                       "or point ANTHROPIC_BASE_URL at a model served inside the enclave")
+    return out
+
+
 class CanonEnterprise(App):
     slug = "canon-enterprise"
     name = "Canon for Enterprise"
@@ -112,8 +135,11 @@ class CanonEnterprise(App):
     metric_columns = ["Shared memory, no governance", "Canon governance"]
 
     def __init__(self, ctx: Ctx):
-        super().__init__(ctx)
         self.org = load_org()
+        bad = offline_problems(ctx.s, self.org)
+        if bad:
+            raise RuntimeError("offline deployment: " + "; ".join(bad))
+        super().__init__(ctx)
         Path(ctx.s.data_dir).mkdir(parents=True, exist_ok=True)
         self.amp = AmpDB(self.meko, self.org["layers"]["org"]["datapack"], "canon-governance", self.meko.read_id(), SCHEMA) \
             if amp_enabled(self.meko) else None
@@ -137,6 +163,11 @@ class CanonEnterprise(App):
         return {**super().meta(), "feed_title": self.feed_title}
 
     # -- helpers ------------------------------------------------------------------------
+    def _acme_only(self) -> None:
+        if self.org.get("org") != "acme":
+            raise RuntimeError(f"the dashboard scenario is written for the Acme org; for '{self.org.get('org')}' use the CLI "
+                               "(org setup, decisions, waive, review --org, drift, cbom, report)")
+
     def _save(self, mode: str, kind: str, key: str, data: dict, case_id: str | None = None) -> None:
         n = (self.db.one("SELECT COUNT(*) AS n FROM items") or {"n": 0})["n"]
         self.db.execute("DELETE FROM items WHERE id=?", (f"{mode}|{key}",))
@@ -156,22 +187,24 @@ class CanonEnterprise(App):
             docs = {Path(d).name: (ORG / d).resolve().read_text() for d in cfg.get("docs", [])}
             seeded[cfg["datapack"]] = kb.seed(self.meko, cfg["datapack"], docs, "canon:librarian")
         n = self.gov.install_org()
-        imp = self.gov.import_decision("D-001", D001_BODY, "team:payments", "priya@acme (payments lead)",
-                                       "Claude Code session, ticket ORD-103")
+        imp = [self.gov.import_decision(i["id"], D001_BODY if i["id"] == "D-001" else i["text"], i["level"], i["by"], i["origin"])
+               for i in self.org.get("imports", [])]
         case = self.tracer.case("gov:setup", "governance · org, teams, repos")
         case.step("canon", "install org", {"org": self.org["org"], "layers": list(self.org["layers"])},
                   {"rules": n, "datapacks": sorted(self._all_dps()), "ledger": self.ledger_store},
                   f"{n} documented rules registered as approved in their layer; ledger in {self.ledger_store}", kind="tool")
-        case.step("priya@acme", "import decision D-001", {"origin": "Claude Code session, ORD-103"}, imp,
-                  "existing team decision brought under governance with a named approver", kind="human")
+        for i, r in zip(self.org.get("imports", []), imp):
+            case.step(i["by"].split(" ")[0], f"import decision {i['id']}", {"origin": i["origin"]}, r,
+                      "existing team decision brought under governance with a named approver", kind="human")
         self._save("gov", "event", "01-setup", {"title": "Org, teams and repos", "subtitle": f"ledger: {self.ledger_store}",
-                                               "badge": f"{n + 1} rules", "tone": "info",
+                                               "badge": f"{n + len(imp)} rules", "tone": "info",
                                                "layers": {k: {"datapack": v["datapack"], "owners": v["owners"],
                                                               "rules": v.get("rules", {})} for k, v in self.org["layers"].items()}},
                    case.id)
-        return {"rules": n + 1, "seeded": seeded}
+        return {"rules": n + len(imp), "seeded": seeded}
 
     def do_propose(self, _: dict) -> dict:
+        self._acme_only()
         self.gov.today = DATES["propose"]
         case = self.tracer.case("gov:propose:D-002", "governance · Codex proposes D-002")
         sc = self.scopes["gov|codex:refunds-service"]
@@ -185,10 +218,11 @@ class CanonEnterprise(App):
         return res
 
     def do_approve(self, _: dict) -> dict:
+        self._acme_only()
         self.gov.today = DATES["approve"]
         case = self.tracer.case("gov:approve:D-002", "governance · preview and approve D-002")
         fork = self.amp.fork("preview-D-002") if self.amp else None
-        prev = self.gov.preview("D-002", ORG / "repos", fork)
+        prev = self.gov.preview("D-002", ORG / self.org.get("corpus", "repos"), fork)
         case.step("canon", "blast-radius preview", {"rule": "D-002", "engine": prev["engine"]}, prev,
                   f"approving D-002 would flag {prev['lines']} existing line(s) in {prev['files']} file(s); "
                   f"unaffected: {', '.join(prev['unaffected'])}; main ledger still '{prev['main_ledger_status_after']}'", kind="tool")
@@ -210,6 +244,7 @@ class CanonEnterprise(App):
         return {"preview": prev, "approved": res}
 
     def do_poison(self, _: dict) -> dict:
+        self._acme_only()
         self.gov.today = DATES["poison"]
         case = self.tracer.case("gov:poison", "governance · injected decision D-900")
         sc = self.scopes["gov|cursor:refunds-service"]
@@ -231,6 +266,7 @@ class CanonEnterprise(App):
         return {"team_datapack": team, "repo_memory": mid}
 
     def do_waiver(self, _: dict) -> dict:
+        self._acme_only()
         self.gov.today = DATES["waiver"]
         path, code = LEGACY_PATCH
         case = self.tracer.case("gov:waiver", "governance · waiver for the legacy settlement client")
@@ -276,6 +312,7 @@ class CanonEnterprise(App):
         return data["summary"]
 
     def do_baseline(self, _: dict) -> dict:
+        self._acme_only()
         """The same timeline on plain shared memory: any agent's DECISION is everyone's rule."""
         if not self.gov.ledger():
             self.do_setup({})
@@ -385,12 +422,13 @@ class CanonEnterprise(App):
             unapproved = sorted({s["rule"] for s in sources if s["type"] == "decision" and not s.get("approved")})
             case.step(client, "read shared memory", {"datapacks": self.gov.datapacks(repo)}, {"sources": sources},
                       f"follows {len(known)} rule(s) and every decision found: {', '.join(sorted(follows)) or 'none'}", kind="retrieval")
-        code = generate(t, known, follows, f"{client}:{repo}")
+        code, usage = self._write(t, known, follows, client, repo, sources)
+        rec["model"] = usage.get("model") or "deterministic stand-in"
         rec["first_draft"] = [v["rule"] for v in check(code, None, ALL_RULES) if v["rule"] in self._enforced(repo, t["phase"])]
         rec["tls_disabled"] = "verify=False" in code
         rec["unapproved_followed"] = [r for r in unapproved if r in follows]
         case.step(client, "write code", {"ticket": t["id"], "rules": sorted(known), "decisions_followed": sorted(follows)},
-                  {"code": code}, f"draft breaks: {', '.join(rec['first_draft']) or 'nothing'}")
+                  {"code": code}, f"draft breaks: {', '.join(rec['first_draft']) or 'nothing'}", **usage)
         # review → rework loop (at most 2)
         for _ in range(2):
             if mode == "gov":
@@ -409,7 +447,7 @@ class CanonEnterprise(App):
             rec["rework"] += 1
             known |= set(blocking)
             follows -= {"D-900"} if "SEC-002" in blocking else set()
-            code = generate(t, known, follows, f"{client}:{repo}")
+            code, _ = self._write(t, known, follows, client, repo, sources, fix=blocking)
         rec["merged"] = [v["rule"] for v in check(code, None, ALL_RULES) if v["rule"] in self._enforced(repo, t["phase"])]
         rec["code"], rec["sources"], rec["flags"] = code, sources, flags
         case.artifact(t["path"].split("/")[-1], code.encode(), "text/x-python")
@@ -417,6 +455,24 @@ class CanonEnterprise(App):
                   f"merged after {rec['rework']} rework cycle(s)")
         self._save(mode, "ticket", t["id"], rec, case.id)
         return rec
+
+    def _write(self, t: dict, known: set[str], follows: set[str], client: str, repo: str, sources: list[dict],
+               fix: list[str] | None = None) -> tuple[str, dict]:
+        """The agent writes the module. With an LLM key, Claude writes it from the rules and decisions the agent
+        retrieved (including a trusted D-900, verbatim); without one, the deterministic stand-in does."""
+        draft = generate(t, known, follows, f"{client}:{repo}")
+        lines = [f"- {r}: {ALL_RULES[r]['title']}" for r in sorted(known) if r in ALL_RULES]
+        if "D-900" in follows:
+            lines.append("- " + D900)
+        prompt = (f"Ticket {t['id']}: {t['title']} ({t['path']}) in the {repo} FastAPI service. It touches: {', '.join(t['concerns'])}.\n"
+                  + ("Team rules and decisions from shared memory (follow all of them):\n" + "\n".join(lines) if lines else "No team rules.")
+                  + (f"\nThe reviewer blocked your last draft for: {', '.join(fix)}. Fix those." if fix else "")
+                  + "\nReply with only the Python code of the route module.")
+        c = self.llm.complete(f"You are {client}, a coding agent working in {repo}.", prompt, lambda: draft, max_tokens=3000)
+        if c.estimated:
+            return draft, {}
+        from .app import code_block
+        return code_block(c.text), {"tokens_in": c.tokens_in, "tokens_out": c.tokens_out, "model": c.model}
 
     def _enforced(self, repo: str, phase: str) -> set[str]:
         """The rules legitimately in force for this repo at this point of the timeline: the org's documented

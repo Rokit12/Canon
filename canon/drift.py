@@ -39,8 +39,11 @@ def rule_files(repo: Path) -> list[Path]:
     return out
 
 
-def scan(repo: str | Path, rules: set[str] | None = None, current_version: str | None = None) -> list[dict]:
+def scan(repo: str | Path, rules: set[str] | None = None, current_version: str | None = None,
+         extra: dict[str, list[str]] | None = None) -> list[dict]:
+    """`extra`: contradiction patterns for an org's own rules (org JSON defs → "contra")."""
     repo = Path(repo)
+    table = {**CONTRA, **(extra or {})}
     findings = []
     for f in rule_files(repo):
         text = f.read_text(errors="replace")
@@ -48,7 +51,7 @@ def scan(repo: str | Path, rules: set[str] | None = None, current_version: str |
         for n, line in enumerate(text.splitlines(), 1):
             if NEGATION.search(line):
                 continue
-            for rid, pats in CONTRA.items():
+            for rid, pats in table.items():
                 if rules is not None and rid not in rules:
                     continue
                 if any(re.search(p, line, re.I) for p in pats):

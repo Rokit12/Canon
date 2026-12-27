@@ -49,6 +49,23 @@ Everything in the Enterprise column is implemented and tested in this repo (`can
 - **Users:** developers. They don't change tools; their agents read the team's memory through MCP.
 - **First segment:** regulated software teams (fintech, payments, health, insurance) with 100–2,000 engineers, more than one AI coding tool in use, and SOC 2, ISO 27001 or PCI DSS audits. These teams need the evidence, so they feel the pain first.
 
+### Second segment: defense and federal post-quantum migration
+
+- **The deadline.**
+  - CNSA 2.0 requires ML-KEM-1024 and ML-DSA-87 on national security systems ([NSA CNSA 2.0 FAQ](https://media.defense.gov/2022/Sep/07/2003071836/-1/-1/1/CSI_CNSA_2.0_FAQ_.PDF)).
+  - NIST IR 8547, final since October 27, 2026, deprecates every quantum-vulnerable public-key algorithm after 2030 and disallows it after 2035 ([CSA research note](https://labs.cloudsecurityalliance.org/research/csa-research-note-nist-ir8547-pqc-transition-20261030-csa-st/)).
+  - Agencies must keep an inventory of quantum-vulnerable cryptography ([6 U.S.C. 1526](https://www.law.cornell.edu/uscode/text/6/1526)).
+- **Why it's a fit for Canon.** Every coding agent has to stop writing RSA and ECDH at the same time, a few named people (the ISSM and the cryptography lead) must own every exception, and the evidence has to survive an assessment.
+- **What Canon brings:**
+  - the `defense-pqc` profile, with mandatory CNSA 2.0 rules;
+  - `canon cbom`, a CycloneDX cryptographic inventory;
+  - waivers only the ISSM can grant, each with an expiry;
+  - an offline mode that refuses public endpoints, so it runs with self-hosted Meko and a model served inside the enclave;
+  - evidence mapped to SP 800-53 SC-13 and CM-3.
+- **Buyers:** defense primes and federal integrators, sold per program.
+- **Pricing:** Enterprise pricing plus a per-program on-prem license (hypothesis).
+- **What has to come first:** Canon is not FIPS 140-3 validated. It implements no cryptography; it governs what code may use. Selling into classified programs needs the customer's accreditation path, so the first pilots are unclassified programs and contractors preparing for CNSA 2.0.
+
 ## 4. Pricing (hypothesis to validate in pilots)
 
 - **Community:** free, Apache-2.0.

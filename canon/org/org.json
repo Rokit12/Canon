@@ -1,32 +1,149 @@
 {
-  "org": "acme",
-  "name": "Acme Payments (synthetic)",
-  "layers": {
-    "org": {"datapack": "canon-org-acme", "owners": ["sam@acme (AppSec)"], "docs": ["policies/SECURITY.md", "../standards/STYLE.md"],
-            "rules": {"SEC-001": "mandatory", "SEC-002": "mandatory", "STYLE-LOG": "mandatory"}},
-    "team:payments": {"datapack": "canon-team-payments", "owners": ["priya@acme (payments lead)"],
-                      "docs": ["../standards/ADR-001-money.md", "../standards/ADR-002-errors.md"],
-                      "rules": {"ADR-001": "default", "ADR-002": "default"}},
-    "team:platform": {"datapack": "canon-team-platform", "owners": ["marco@acme (platform lead)"],
-                      "docs": ["policies/PLATFORM.md"], "rules": {"STYLE-PAGE": "default"}},
-    "repo:orders-service": {"team": "payments", "datapack": "canon-orders-service", "owners": ["priya@acme (payments lead)"],
-                            "docs": ["../standards/ADR-003-repositories.md", "../standards/ADR-004-ids.md"],
-                            "rules": {"ADR-003": "default", "ADR-004": "default"}},
-    "repo:refunds-service": {"team": "payments", "datapack": "canon-repo-refunds", "owners": ["lee@acme (refunds owner)"],
-                             "docs": ["../standards/ADR-003-repositories.md"], "rules": {"ADR-003": "default"}},
-    "repo:gateway": {"team": "platform", "datapack": "canon-repo-gateway", "owners": ["marco@acme (platform lead)"],
-                     "docs": ["../standards/ADR-004-ids.md"], "rules": {"ADR-004": "default"}}
+ "org": "acme",
+ "name": "Acme Payments (synthetic)",
+ "layers": {
+  "org": {
+   "datapack": "canon-org-acme",
+   "owners": [
+    "sam@acme (AppSec)"
+   ],
+   "docs": [
+    "policies/SECURITY.md",
+    "../standards/STYLE.md"
+   ],
+   "rules": {
+    "SEC-001": "mandatory",
+    "SEC-002": "mandatory",
+    "STYLE-LOG": "mandatory"
+   }
+  },
+  "team:payments": {
+   "datapack": "canon-team-payments",
+   "owners": [
+    "priya@acme (payments lead)"
+   ],
+   "docs": [
+    "../standards/ADR-001-money.md",
+    "../standards/ADR-002-errors.md"
+   ],
+   "rules": {
+    "ADR-001": "default",
+    "ADR-002": "default"
+   }
+  },
+  "team:platform": {
+   "datapack": "canon-team-platform",
+   "owners": [
+    "marco@acme (platform lead)"
+   ],
+   "docs": [
+    "policies/PLATFORM.md"
+   ],
+   "rules": {
+    "STYLE-PAGE": "default"
+   }
+  },
+  "repo:orders-service": {
+   "team": "payments",
+   "datapack": "canon-orders-service",
+   "owners": [
+    "priya@acme (payments lead)"
+   ],
+   "docs": [
+    "../standards/ADR-003-repositories.md",
+    "../standards/ADR-004-ids.md"
+   ],
+   "rules": {
+    "ADR-003": "default",
+    "ADR-004": "default"
+   }
+  },
+  "repo:refunds-service": {
+   "team": "payments",
+   "datapack": "canon-repo-refunds",
+   "owners": [
+    "lee@acme (refunds owner)"
+   ],
+   "docs": [
+    "../standards/ADR-003-repositories.md"
+   ],
+   "rules": {
+    "ADR-003": "default"
+   }
+  },
+  "repo:gateway": {
+   "team": "platform",
+   "datapack": "canon-repo-gateway",
+   "owners": [
+    "marco@acme (platform lead)"
+   ],
+   "docs": [
+    "../standards/ADR-004-ids.md"
+   ],
+   "rules": {
+    "ADR-004": "default"
+   }
+  }
+ },
+ "agents": {
+  "orders-service": [
+   "claude_code",
+   "cursor"
+  ],
+  "refunds-service": [
+   "codex",
+   "cursor"
+  ],
+  "gateway": [
+   "opencode"
+  ]
+ },
+ "controls": {
+  "SEC-001": [
+   "SOC 2 CC6.1",
+   "ISO/IEC 27001:2022 A.8.24",
+   "PCI DSS v4.0 8.6.2"
+  ],
+  "SEC-002": [
+   "SOC 2 CC6.7",
+   "ISO/IEC 27001:2022 A.8.24",
+   "PCI DSS v4.0 4.2.1"
+  ],
+  "STYLE-LOG": [
+   "SOC 2 CC7.2",
+   "ISO/IEC 27001:2022 A.8.15"
+  ],
+  "ADR-001": [
+   "SOC 2 PI1.3"
+  ],
+  "*": [
+   "SOC 2 CC8.1 (change management)",
+   "ISO/IEC 27001:2022 A.8.28 (secure coding)",
+   "PCI DSS v4.0 6.2.3 (code review before release)"
+  ]
+ },
+ "imports": [
+  {
+   "id": "D-001",
+   "level": "team:payments",
+   "by": "priya@acme (payments lead)",
+   "origin": "Claude Code session, ticket ORD-103"
+  }
+ ],
+ "principals": {
+  "governance": "canon-governance@acme.example",
+  "people": {
+   "sam@acme (AppSec)": "sam@acme.example",
+   "priya@acme (payments lead)": "priya@acme.example",
+   "marco@acme (platform lead)": "marco@acme.example",
+   "lee@acme (refunds owner)": "lee@acme.example"
   },
   "agents": {
-    "orders-service": ["claude_code", "cursor"],
-    "refunds-service": ["codex", "cursor"],
-    "gateway": ["opencode"]
-  },
-  "controls": {
-    "SEC-001": ["SOC 2 CC6.1", "ISO/IEC 27001:2022 A.8.24", "PCI DSS v4.0 8.6.2"],
-    "SEC-002": ["SOC 2 CC6.7", "ISO/IEC 27001:2022 A.8.24", "PCI DSS v4.0 4.2.1"],
-    "STYLE-LOG": ["SOC 2 CC7.2", "ISO/IEC 27001:2022 A.8.15"],
-    "ADR-001": ["SOC 2 PI1.3"],
-    "*": ["SOC 2 CC8.1 (change management)", "ISO/IEC 27001:2022 A.8.28 (secure coding)", "PCI DSS v4.0 6.2.3 (code review before release)"]
+   "claude_code:orders-service": "agent-claude-code-orders-service@acme.example",
+   "cursor:orders-service": "agent-cursor-orders-service@acme.example",
+   "codex:refunds-service": "agent-codex-refunds-service@acme.example",
+   "cursor:refunds-service": "agent-cursor-refunds-service@acme.example",
+   "opencode:gateway": "agent-opencode-gateway@acme.example"
   }
+ }
 }
