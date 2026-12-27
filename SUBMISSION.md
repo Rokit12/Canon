@@ -7,7 +7,7 @@
 **Enterprise demo:** https://rokit12.github.io/Canon/enterprise/ (governance scenario, recorded on the local Meko stand-in)
 **Business case:** [docs/BUSINESS.md](docs/BUSINESS.md)
 **Demo video:** [docs/demo/canon.mp4](docs/demo/canon.mp4) (3:32)
-**Pitch deck:** 17 slides, including 5 on Canon for Enterprise and the business model (PDF uploaded with the submission)
+**Pitch deck:** 18 slides, including Canon for Enterprise, the business model and the defense profile (PDF uploaded with the submission)
 
 ## Problem
 Each coding tool keeps its own rules file. Decisions made in one session never reach the next tool, so humans repeat the same corrections.
