@@ -274,11 +274,22 @@ Transcripts: [Claude Code](docs/live/claude-code-session-2026-11-30.log), [OpenC
 To run the same with your tools: `canon connect --client claude-code,opencode --repo <repo>`, then `claude -p "<ticket>"` and `opencode run "<ticket>"` in that repo. Cursor works the same way: `canon connect --client cursor`, then, with `CURSOR_API_KEY` set, `agent -p --force --approve-mcps "<ticket>"`. We haven't run that live yet; one forum report says MCP tools can be missing in `-p` mode, so check `agent mcp list` first.
 
 ## Demo video
-[docs/demo/canon.mp4](docs/demo/canon.mp4): 3:32, narrated and captioned. Regenerate it with:
+[docs/demo/canon.mp4](docs/demo/canon.mp4): 4:20, narrated and captioned. It walks through:
+- the replay of the hosted Meko run with Claude;
+- the real Claude Code and OpenCode logs from Nov 30;
+- the enterprise scenario, including a prompt-injected decision being quarantined;
+- the defense profile (`canon cbom`, a blocked RSA review, a refused waiver);
+- the business model.
+
+Everything on screen is real: the gh-pages dashboards, the deck's slides, and terminal output copied from the logs and from the CLI. A visible pointer clicks what the narration talks about.
+
+The voice is Kokoro-82M (Apache-2.0), run locally through `kokoro-onnx`. Regenerate it with:
 ```bash
-python scripts/demo_video.py          # add --live to record against hosted Meko and the model
+git worktree add /tmp/site gh-pages && python -m http.server 8770 -d /tmp/site &
+python scripts/human_video.py --site http://localhost:8770 --slides file:///path/to/slides.html \
+  --term file://$PWD/scripts/video/term.html --logs scripts/video/logs.json --kokoro /path/to/kokoro
 ```
-Needs ffmpeg, playwright's Chromium, and Piper (`pip install piper-tts`, set `PIPER_VOICE` to an .onnx voice) or espeak-ng.
+`--kokoro` is a folder with `model.onnx` and `voices.npz`, from huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX. The older Piper-voiced script is `scripts/demo_video.py`.
 
 ## Run
 ```bash

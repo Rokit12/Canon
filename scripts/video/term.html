@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;height:100%;background:#0b1220;font-family:"DejaVu Sans Mono",monospace}
+.win{position:absolute;left:48px;top:36px;right:48px;bottom:36px;background:#0f172a;border:1px solid #23314d;border-radius:12px;box-shadow:0 18px 60px rgba(0,0,0,.45);overflow:hidden;display:flex;flex-direction:column}
+.bar{height:38px;background:#16223a;display:flex;align-items:center;padding:0 16px;gap:8px;color:#8fa3c4;font:14px "Inter",sans-serif}
+.dot{width:12px;height:12px;border-radius:50%}.title{margin-left:14px}
+#out{flex:1;padding:22px 26px;color:#d7e0ee;font-size:15.5px;line-height:1.55;white-space:pre-wrap;overflow:hidden}
+.p{color:#7dd3a0}.c{color:#e8743b}.g{color:#7f8ea8}.w{color:#ffd166}.b{color:#ff7a7a}.k{color:#9cc4ff}
+.cursor{display:inline-block;width:9px;height:18px;background:#d7e0ee;vertical-align:-3px;animation:bl 1s steps(1) infinite}@keyframes bl{50%{opacity:0}}
+</style></head><body><div class="win"><div class="bar"><span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span><span class="title" id="title">canon — bash</span></div><div id="out"></div></div>
+<script>
+const out=document.getElementById('out');let cur=document.createElement('span');cur.className='cursor';out.appendChild(cur);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function add(html){const s=document.createElement('span');s.innerHTML=html;out.insertBefore(s,cur);out.scrollTop=out.scrollHeight;return s}
+window.__title=t=>document.getElementById('title').textContent=t;
+window.__clear=()=>{out.innerHTML='';out.appendChild(cur)};
+window.__prompt=()=>add('<span class="p">~/canon</span> <span class="g">$</span> ');
+window.__type=async(text)=>{const s=add('');for(const ch of text){s.textContent+=ch;const fast=text.length>60;let d=(fast?22:36)+Math.random()*(fast?38:62);if(ch===' ')d+=35*Math.random();if('-/.='.includes(ch))d+=45*Math.random();if(Math.random()<0.03)d+=220;await sleep(d)}await sleep(380);add('\n')};
+window.__print=async(lines,gap)=>{for(const l of lines){add(l+'\n');await sleep(gap??55)}};
+</script></body></html>

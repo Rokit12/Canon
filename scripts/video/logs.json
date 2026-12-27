@@ -1,0 +1,47 @@
+{
+ "claude": [
+  "\"text\": \"DECISION [D-002] Every outbound HTTP call retries with tenacity: 3 attempts, exponential backoff. Applies along",
+  "side D-001 (httpx.AsyncClient, timeout=10). Decided by the tech lead for the whole team during ticket ORD-201 (loyalty p",
+  "oints endpoint)."
+ ],
+ "opencode": [
+  "\u2699 meko_context_search {\"query\":\"add POST /webhooks/refunds that records a refund for an order and calls the payment prov",
+  "ider refund API at PAYMENT_PROVIDER_URL\",\"conversation_id\":\"6c0a4240776f4c42b099",
+  "- **D-002:** retries use tenacity, 3 attempts with exponential backoff. It retries on network errors and 5xx responses, ",
+  "but not on 4xx."
+ ],
+ "retry": [
+  "@retry(",
+  "    stop=stop_after_attempt(3),",
+  "    wait=wait_exponential(multiplier=0.5),",
+  "    retry=retry_if_exception_type(ProviderUnavailable),",
+  "    reraise=True,",
+  ")"
+ ],
+ "cbom": [
+  "Cryptographic inventory of canon/org/repos-defense: 4 file(s); quantum-vulnerable uses: 3; below CNSA 2.0: 5; CNSA 2.0: 2",
+  "",
+  "ECDSA/ECDH       QUANTUM-VULNERABLE  1 use(s)  \u2192 ML-DSA-87 (signatures), ML-KEM-1024 (key establishment)  [NIST IR 8547: d",
+  "    secure-messaging/app/handshake.py:7  signer = ec.generate_private_key(ec.SECP384R1())",
+  "EdDSA/X25519     QUANTUM-VULNERABLE  1 use(s)  \u2192 ML-DSA-87 / ML-KEM-1024 (hybrid X25519+ML-KEM only during transition)  [N",
+  "    secure-messaging/app/handshake.py:6  priv = x25519.X25519PrivateKey.generate()",
+  "RSA              QUANTUM-VULNERABLE  1 use(s)  \u2192 ML-KEM-1024 (FIPS 203) for key transport; ML-DSA-87 (FIPS 204) for signat",
+  "    logistics-api/app/tokens.py:11  return rsa.generate_private_key(public_exponent=65537, key_size=3072)",
+  "MD5/SHA-1        below CNSA 2.0      1 use(s)  \u2192 SHA-384 or SHA-512  [SHA-1 retired by NIST (end of 2030); MD5 broken]",
+  "    logistics-api/app/tokens.py:7  return hashlib.sha1(body).hexdigest()",
+  "ML-KEM-512/768   below CNSA 2.0      1 use(s)  \u2192 ML-KEM-1024 (CNSA 2.0 requires category 5)  [FIPS 203 approved; below CNS",
+  "    secure-messaging/app/kem.py:3  KEM = \"ML-KEM-768\"",
+  "LMS/XMSS         CNSA 2.0            1 use(s)  \u2192 keep  [SP 800-208; CNSA 2.0 for software and firmware signing]",
+  "    firmware-updater/app/verify.py:7  return lms.verify(\"LMS_SHA256_M32_H20\", image, signature)",
+  "SHA-384/512      CNSA 2.0            1 use(s)  \u2192 keep  [FIPS 180-4; CNSA 2.0]",
+  "    secure-messaging/app/handshake.py:8  return priv, signer, hashes.SHA384()"
+ ],
+ "review": [
+  "blocking  PQC-001   app/session.py:1  key = rsa.generate_private_key(public_exponent=65537, key_size=4096)",
+  "blocking  PQC-002   app/session.py:2  kem = pqc.kem(\"ML-KEM-768\")",
+  "blocked \u00b7 rule-set rs-d6e263cc47 \u00b7 evidence EV-secure-messaging-local diff-2026-12-27"
+ ],
+ "waive": [
+  "refused: comms-lead@program (comms lead) may not waive mandatory rule PQC-001 (org)"
+ ]
+}

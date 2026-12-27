@@ -6,7 +6,7 @@
 **Live demo:** https://rokit12.github.io/Canon/ (recorded run on hosted Meko with Claude; click the steps to replay it)
 **Enterprise demo:** https://rokit12.github.io/Canon/enterprise/ (governance scenario, recorded on the local Meko stand-in)
 **Business case:** [docs/BUSINESS.md](docs/BUSINESS.md)
-**Demo video:** [docs/demo/canon.mp4](docs/demo/canon.mp4) (3:32)
+**Demo video:** [docs/demo/canon.mp4](docs/demo/canon.mp4) (4:20)
 **Pitch deck:** 18 slides, including Canon for Enterprise, the business model and the defense profile (PDF uploaded with the submission)
 
 ## Problem
