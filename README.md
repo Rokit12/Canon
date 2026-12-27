@@ -8,7 +8,7 @@
 - **Trust:** agents obey a decision only if the ledger approved it and its text still hashes to the approved version, so poisoned memories are quarantined.
 - **Exceptions and evidence:** waivers expire, and every review records the rule-set version it was checked against.
 
-The business case is in [docs/BUSINESS.md](docs/BUSINESS.md).
+The business case is in [docs/BUSINESS.md](docs/BUSINESS.md); the pitch deck is [docs/Canon-pitch-deck.pdf](docs/Canon-pitch-deck.pdf).
 
 **For defense and post-quantum migration:** the [defense profile](#defense-and-post-quantum-cryptography) turns NSA's CNSA 2.0 and NIST's post-quantum standards (FIPS 203/204/205, NIST IR 8547) into mandatory org rules that every coding agent follows. It adds `canon cbom`, a CycloneDX cryptographic inventory, and an offline mode for air-gapped networks.
 
