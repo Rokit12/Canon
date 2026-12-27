@@ -1,91 +1,109 @@
 # Canon · ContextCon submission
 
-**Theme:** Theme 1 · Coding agents and ADLC
-**One line:** Teach the standard once: every coding agent (Claude Code, Codex, Cursor, OpenCode) reads and writes the same team memory in Meko.
-**Repository:** https://github.com/Rokit12/Canon
-**Live demo:** https://rokit12.github.io/Canon/ (recorded run on hosted Meko with Claude; click the steps to replay it)
-**Enterprise demo:** https://rokit12.github.io/Canon/enterprise/ (governance scenario, recorded on the local Meko stand-in)
-**Business case:** [docs/BUSINESS.md](docs/BUSINESS.md)
-**Demo video:** [docs/demo/canon.mp4](https://github.com/Rokit12/Canon/blob/main/docs/demo/canon.mp4) (4:20; hosted-Meko replay, the real agent logs, enterprise governance with a blocked prompt injection, the defense profile, the business model)
-**Pitch deck:** [docs/Canon-pitch-deck.pdf](https://github.com/Rokit12/Canon/blob/main/docs/Canon-pitch-deck.pdf), 18 slides, including Canon for Enterprise, the business model and the defense profile
+The form, field by field.
 
-## Problem
-Each coding tool keeps its own rules file. Decisions made in one session never reach the next tool, so humans repeat the same corrections.
+| Field | Value |
+|---|---|
+| **Title** | Canon (Theme 1): Decide once, every coding agent remembers |
+| **Theme** | Challenge 1: One Memory, Every Coding Agent |
+| **Video URL** | 4:20 demo, the YouTube upload of [docs/demo/canon.mp4](docs/demo/canon.mp4) |
+| **Presentation** | [docs/Canon-pitch-deck.pdf](docs/Canon-pitch-deck.pdf) (18 slides) |
+| **Demo link** | https://rokit12.github.io/Canon/ (enterprise scenario: https://rokit12.github.io/Canon/enterprise/) |
+| **Repository** | https://github.com/Rokit12/Canon |
+| **Source code** | canon-source.zip (`git archive` of `main`, without the video) |
+| **Additional file** | canon-extras.zip: business plan, sample evidence report, sample CBOM, this file |
 
-## Solution
-ADRs and the style guide go into a Meko datapack. `canon connect` runs Meko's official installer for each tool and adds a rules block pointing at that datapack. A decision made in any session is saved once as a team memory, and the next agent finds it with `context_search`. `canon review` checks every diff against the same memory, with generated Semgrep rules, as a pre-commit hook or in CI.
+## Description
 
-## Canon for Enterprise
-Shared memory makes one agent's decision every agent's decision; in a company a hallucinated or prompt-injected "decision" spreads just as fast. Canon for Enterprise adds:
-- **Layers:** org → team → repo, each its own Meko datapack.
-- **Approval:** agents can only propose; owners approve.
-- **Trust:** agents obey a decision only if the ledger approved it and its text still hashes to the approved version.
-- **Quarantine:** unapproved or changed decision memories are flagged in the ledger and in Meko.
-- **Blast-radius preview:** before approving, Canon runs a preview on a Postgres branch inside the org datapack (Meko AMP).
-- **Waivers and evidence:** waivers expire, and every review records the rule-set version it was checked against.
-- **Controls:** rules are mapped to SOC 2, ISO 27001 and PCI DSS controls.
+**Decide once. Every coding agent remembers.**
 
-The same timeline was run with and without governance: 2 teams, 3 repos, 5 agents, and a prompt-injected "verify=False" decision.
+Teams now run Claude Code, Cursor, Codex and OpenCode side by side. Each reads its own rules file, the files drift apart, and a decision made in one session never reaches the next tool. So humans make the same correction again, in every tool.
 
-| | No governance | With Canon governance |
-|---|---|---|
-| Unapproved decisions that took effect | 2 | 0 |
-| Drafts with TLS disabled | 2 | 0 |
-| Hook bypasses | 1 | 0 |
-| Reviews with a recorded rule-set version | 0% | 100% |
+**Canon turns Meko into one shared, governed memory for all of them.**
+- **Codify:** ADRs and the style guide go into a Meko knowledge base; every team decision becomes a memory.
+- **Connect:** `canon connect` wires every coding tool to the same datapack, using Meko's official installer.
+- **Learn once:** one agent saves a decision, and the next one finds it with `context_search` before writing a line.
+- **Enforce:** `canon review` checks every change against that memory, in the pre-commit hook and in CI.
 
-## Business model
-- **Buyer:** VP Engineering / Head of Platform, with AppSec as co-signer. First segment: regulated teams (fintech, payments, health) with 100–2,000 engineers that use several AI coding tools.
-- **Pricing (hypothesis):** Community free (Apache-2.0); Team $12 per developer per month; Enterprise $19 per developer per month, minimum 100 seats; Meko billed to the customer's own account.
-- **Go to market:** free CLI, then a 4-week pilot (drift scan → import rules → measure → evidence report), expansion team by team, and co-selling with Yugabyte/Meko.
-- **ROI model:** measured 6 → 1 human corrections and 6 → 2 rework cycles. With stated assumptions for 200 developers, that's about 14,000 engineer hours a year, or 14.8× cost; 3.7× at a quarter of the measured effect.
+**Proven live on hosted Meko with Claude**
+- **First-draft violations 3 → 1, human corrections 5 → 1, rules followed by both agents 86% → 100%.** Same 6 tickets, each tool's own rules file vs Canon. This is the Dec 11 run, shown in the live demo and the video; the Nov 29 run gave 4 → 1, 6 → 1 and 71% → 100%.
+- **Real tools, not a simulation:** real Claude Code saved a team decision. Real OpenCode, on a separate branch, found it in Meko and applied it without being told. Transcripts are in [docs/live](docs/live).
+- **It improves itself:** Meko's self-learning loop raised how often the right answer comes first from 12% to 62%.
 
-## Defense and post-quantum cryptography
-The defense profile (`CANON_ORG=defense-pqc`) turns CNSA 2.0 and NIST's post-quantum standards (FIPS 203/204, NIST IR 8547: RSA/ECC deprecated after 2030, disallowed after 2035) into mandatory org rules for every coding agent:
-- **Rules:** ML-KEM-1024, ML-DSA-87, LMS/XMSS for firmware, AES-256 and SHA-384/512.
-- **Waivers:** only the ISSM can waive these rules, and waivers expire.
-- **Inventory:** `canon cbom` writes a CycloneDX 1.6 cryptographic inventory of quantum-vulnerable crypto, as NSM-10 asks for.
-- **Offline mode:** for air-gapped networks, Canon refuses public Meko or model endpoints.
-- **Server-side roles:** Meko roles per agent account.
+**Safe for a company: agents propose, owners approve**
 
-Canon implements no cryptography and isn't FIPS 140-3 validated; it governs what code may use.
+A shared memory spreads a bad or injected decision as fast as a good one. Canon closes that hole:
+- **Agents trust only owner-approved decisions** whose text still matches the approved version. Anything else is quarantined.
+- **Each rule is previewed on a Postgres branch inside Meko before approval**, listing every file it would break.
+- **Exceptions expire, and every review records the exact rule set it was checked against.** That's audit evidence mapped to SOC 2, ISO 27001 and PCI DSS.
+- **The test:** with a prompt-injected "turn off TLS" decision planted, 0 unapproved decisions took effect (vs 2 without governance) and 0 drafts disabled TLS (vs 2). This was run on the local Meko stand-in.
 
-## How it uses Meko
-knowledge base (`memory_promote`), memories for decisions, `context_search` from inside the coding tools, conversations per ticket, artifacts for merged code, official `meko-mcp` installer. Enterprise:
-- one datapack per org, team and repo layer, with each agent scoped to read all three and write only its own;
-- `memory_update` to retire approved proposals and to quarantine poisoned memories;
-- the decision ledger in AMP Postgres inside the org datapack, with zero-copy branches for blast-radius previews;
-- the evidence report stored as a Meko artifact.
+**Ready for defense's post-quantum deadline**
+
+NIST deprecates RSA and ECC after 2030. Canon's defense profile makes NSA's CNSA 2.0 (ML-KEM-1024, ML-DSA-87) a rule for every agent. It blocks new RSA code at review, inventories quantum-vulnerable crypto as a CycloneDX CBOM, and runs offline for air-gapped networks.
+
+**A business, not just a demo**
+- **Pricing:** free open-source CLI; Team at $12 and Enterprise at $19 per developer per month.
+- **Buyers:** regulated engineering teams, with AppSec as co-signer.
+- **Rollout:** a 4-week pilot measured by Canon's own scoreboard.
+- **ROI model:** 14.8× for 200 developers, and 3.7× even at a quarter of the measured effect. See [docs/BUSINESS.md](docs/BUSINESS.md).
+
+**Every part of Meko**
+- **Conversations:** decision traces.
+- **Memory:** decisions and proposals.
+- **Learning:** the self-learning loop.
+- **Knowledge:** ADRs and policies, one knowledge base per layer.
+- **Artifacts:** merged code and audit reports.
+- **Decision tracing:** replay from the Meko trace.
+- **Postgres inside the context:** the governance ledger plus preview branches.
+- **Sharing context:** org, team and repo datapacks, with roles per agent.
+
+**Try it:** live demo rokit12.github.io/Canon · enterprise demo rokit12.github.io/Canon/enterprise · code github.com/Rokit12/Canon
+
+## Instructions to Run
+
+Every part can be tested offline with no keys, in about 6 minutes.
+
+**1. Install and test (1 min, no keys)**
+1. Unzip the source, or run `git clone https://github.com/Rokit12/Canon && cd Canon`
+2. `pip install -r requirements.txt`
+3. `MEKO_MODE=local python -m pytest -q`: 40 tests pass and 1 is skipped. They run on Meko's local stand-in.
+
+**2. Core demo: one memory, every agent (2 min)**
+1. `MEKO_MODE=local uvicorn canon.server:app --port 8001`, then open http://localhost:8001
+2. Press steps 1 to 5 from left to right. Claude Code makes decision D-001, Cursor follows it from Meko, and the scoreboard compares the run with each tool's own rules file.
+3. Click any ticket, then **Replay from Meko trace**.
+
+**3. Enterprise governance (2 min)**
+1. `MEKO_MODE=local uvicorn canon.enterprise_server:app --port 8002`, then open http://localhost:8002
+2. Press steps 1 to 7. You'll see an agent propose a rule, a preview on a Postgres branch, the refunds owner refused approval, the poisoned "verify=False" decision quarantined, an expiring waiver, the evidence report, and the same timeline without governance.
+
+**4. Defense and post-quantum (1 min)**
+```bash
+export CANON_ORG=defense-pqc MEKO_MODE=local
+python -m canon.cli org setup
+python -m canon.cli cbom --repo canon/org/repos-defense
+python -m canon.cli waive PQC-001 --repo-name secure-messaging --by "comms-lead@program (comms lead)" --reason test
+```
+The `cbom` command lists the quantum-vulnerable crypto, and the waiver request is refused, because only the ISSM can waive CNSA 2.0 rules.
+
+**5. Live on hosted Meko with Claude (optional)**
+`cp .env.example .env`, add `MEKO_API_KEY` and `ANTHROPIC_API_KEY`, then run `python -m canon.headless --runs 3` to get the average and range over 3 runs.
+
+**No install?** Live demos: rokit12.github.io/Canon and rokit12.github.io/Canon/enterprise
 
 ## Third-party tools
-Semgrep (team rules generated from ADRs), Claude Code 2.1 and OpenCode 1.18 driven headless, git hooks, GitHub Actions; Anthropic Claude (`claude-sonnet-5-5`), FastAPI dashboard, CycloneDX 1.6 (CBOM format); Playwright, Kokoro-82M TTS (local, Apache-2.0) and ffmpeg for the demo video.
-
-## Results
-- Live with Claude on hosted Meko, two runs (same 6 tickets, each tool's own rules file → Canon):
-
-  | | Nov 29 | Dec 11 (the run in the live demo and video) |
-  |---|---|---|
-  | Violations in first drafts | 4 → 1 | 3 → 1 |
-  | Human corrections | 6 → 1 | 5 → 1 |
-  | Rework cycles | 6 → 2 | 5 → 2 |
-  | Rules followed by both agents | 71% → 100% | 86% → 100% |
-- Meko self-learning loop on hosted Meko: held-out probes ranked first 12% → 62% (MRR 0.56 → 0.81)
-- Real Claude Code saved decision D-002 to Meko; real OpenCode, on another branch, retrieved it and applied it (transcripts in docs/live)
-- Meko's installer on 4 clients: connectivity, all 57 tools and a canary search ✓ for each (Claude Code's config check failed, but `canon verify` shows it connected)
-- Pre-commit hook blocked a commit with float money, `print()` and `requests` (4 findings)
-
-Logs for every live run are in `docs/live/`. The dashboard and tests also run fully offline on a local Meko stand-in.
-
-## Run it
-```bash
-pip install -r requirements.txt && cp .env.example .env   # add MEKO_API_KEY, ANTHROPIC_API_KEY
-uvicorn canon.server:app --port 8000                      # or: python -m canon.headless
-```
+- **Semgrep:** team rules generated from the ADRs.
+- **Coding agents:** Claude Code 2.1 and OpenCode 1.18, driven headless.
+- **Model:** Anthropic Claude (`claude-sonnet-5-5`).
+- **Plumbing:** git hooks, GitHub Actions and a FastAPI dashboard.
+- **Formats:** CycloneDX 1.6 for the crypto inventory (CBOM).
+- **Demo video:** Playwright, Kokoro-82M text-to-speech (run locally, Apache-2.0) and ffmpeg.
 
 ## Known limits
-- Cursor's session is a replay: its CLI can run headless, but this build had no Cursor account key.
-- Per-agent Meko permissions are now generated and applied with `canon org share-plan --apply`, using viewer and contributor roles through Meko datapack sharing. They have not been applied on hosted Meko yet, and each agent needs its own Meko account.
-- OpenCode's branch still listed tenacity in its committed files. `scripts/isolated_branch.sh` now guarantees a clean branch, and the live run is to be repeated with it.
-- Live results come from two runs of 6 tickets. `python -m canon.headless --runs N` now reports mean and range; more live repeats are pending.
-- The enterprise and defense scenarios have run on the local Meko stand-in. Their agents use Claude when a key is set; the hosted run is pending.
-- Pricing and the ROI model are hypotheses to validate in pilots.
+- **Cursor:** its session is a replay. Its CLI can run headless, but this build had no Cursor account key.
+- **Per-agent Meko permissions:** `canon org share-plan --apply` generates and applies them, using viewer and contributor roles through Meko datapack sharing. They have not been applied on hosted Meko yet, and each agent needs its own Meko account.
+- **OpenCode's branch:** it still listed tenacity in its committed files. `scripts/isolated_branch.sh` now guarantees a clean branch, and the live run is to be repeated with it.
+- **Live results:** two runs of 6 tickets so far. `python -m canon.headless --runs N` now reports the average and range; more live repeats are pending.
+- **Enterprise and defense scenarios:** they have run on the local Meko stand-in. Their agents use Claude when a key is set; the hosted run is pending.
+- **Pricing and ROI model:** hypotheses to validate in pilots.
